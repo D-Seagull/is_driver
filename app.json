@@ -68,7 +68,8 @@
             ]
           }
         ]
-      }
+      },
+      "buildNumber": "2"
     },
     "android": {
       "package": "com.isfleet.isdriver",
@@ -162,6 +163,15 @@
           "url": "https://de.sentry.io/",
           "organization": "dmytro-chaika",
           "project": "is-driver"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
         }
       ]
     ],
