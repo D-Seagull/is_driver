@@ -35,6 +35,11 @@ import { PhotoEditorHost } from "@/components/photo-editor";
 import { Colors, Radius, Spacing, ThemeColors } from "@/constants/theme";
 import { bottomBarPadding } from "@/lib/insets";
 import { useAppStatePresence } from "@/hooks/use-app-state-presence";
+import {
+  useAppSettingsSocketSync,
+  useLogoTheme,
+  type LogoTheme,
+} from "@/hooks/use-app-settings";
 import { useChatAlerts } from "@/hooks/use-chat-alerts";
 import { useChatReadTray } from "@/hooks/use-chat-read-tray";
 import { startOutboxRunner } from "@/lib/outbox";
@@ -55,6 +60,28 @@ import { useUserStatusSync } from "@/hooks/use-user-status-sync";
 import { diagLog } from "@/lib/diag-log";
 import { systemMessageText } from "@/lib/system-message";
 import { useAuthStore, useUser } from "@/store/auth";
+
+/**
+ * Drawer wordmark per logo theme (the ADMIN picks it on the web, "App
+ * settings"; same files as the web's public/NY). The Christmas art is
+ * 4.56:1 vs the standard 6.15:1 (the hat adds height), so it gets a taller
+ * box to come out as wide as the standard one (web uses zoom 1.35 too).
+ */
+const LOGOS: Record<
+  LogoTheme,
+  { onLight: number; onDark: number; style: object }
+> = {
+  standard: {
+    onLight: require("../../assets/images/IS_logo.png"),
+    onDark: require("../../assets/images/is_logo__white.png"),
+    style: { height: 20, aspectRatio: 1994 / 324, alignSelf: "flex-start" },
+  },
+  christmas: {
+    onLight: require("../../assets/images/ny/logo-ny.webp"),
+    onDark: require("../../assets/images/ny/logo-ny-on-dark.webp"),
+    style: { height: 27, aspectRatio: 900 / 197, alignSelf: "flex-start" },
+  },
+};
 
 type SidebarItem = {
   // `name` doubles as the i18n key under nav.items.* for the label.
@@ -380,6 +407,9 @@ function DriverDrawerContent({
   useDmUnreadSync();
   useGroupUnreadSync();
   useTruckChangedSync();
+  useAppSettingsSocketSync();
+  const logoTheme = useLogoTheme();
+  const logo = LOGOS[logoTheme ?? "standard"];
   useTripsSync();
   useChatAlerts();
   // Chat read on the web / another device → its banners leave the tray.
@@ -443,12 +473,13 @@ function DriverDrawerContent({
           <View style={styles.brandRow}>
             <View style={{ flex: 1 }}>
               <Image
-                source={
-                  scheme === "dark"
-                    ? require("../../assets/images/is_logo__white.png")
-                    : require("../../assets/images/IS_logo.png")
-                }
-                style={styles.brandLogo}
+                source={scheme === "dark" ? logo.onDark : logo.onLight}
+                style={[
+                  logo.style,
+                  // Until the setting is known keep the space, show nothing,
+                  // so the Christmas logo doesn't flash the standard one.
+                  logoTheme === null && { opacity: 0 },
+                ]}
                 resizeMode="contain"
               />
             </View>
@@ -958,7 +989,6 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   brandText: { fontSize: 18, fontWeight: "700" },
-  brandLogo: { height: 20, aspectRatio: 1994 / 324, alignSelf: "flex-start" },
   brandSub: { fontSize: 12, marginTop: 2 },
   themeBtn: {
     width: 36,
