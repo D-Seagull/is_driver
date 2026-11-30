@@ -40,6 +40,7 @@ import { NotificationBell } from '@/components/notification-bell';
 import { MessageActionsSheet, type MessageActions } from '@/components/message-actions-sheet';
 import { UserCardSheet } from '@/components/user-card-sheet';
 import { MessageQuote } from '@/components/message-quote';
+import { LinkedText } from '@/components/linked-text';
 import { MessageReactionsCluster } from '@/components/message-reactions';
 import {
   useVoiceRecorder,
@@ -1013,7 +1014,7 @@ const MessageBubble = memo(function MessageBubble({
           variant={isOwn ? 'onPrimary' : 'default'}
         />
       )}
-      <Text
+      <LinkedText
         style={[
           styles.bubbleText,
           {
@@ -1026,9 +1027,10 @@ const MessageBubble = memo(function MessageBubble({
             fontSize: isDeleted ? 12 : 14,
           },
         ]}
-      >
-        {isDeleted ? t('common.messageDeleted') : msg.content}
-      </Text>
+          text={isDeleted ? t('common.messageDeleted') : msg.content}
+          onPrimary={isOwn}
+          onLongPress={() => onLongPress(msg)}
+        />
     </Pressable>
   );
 
@@ -1163,7 +1165,7 @@ const AlbumBubble = memo(function AlbumBubble({
           ))}
           {!!caption && (
             <Pressable onLongPress={press} delayLongPress={400}>
-              <Text style={[styles.albumCaption, { color: fg }]}>{caption}</Text>
+              <LinkedText style={[styles.albumCaption, { color: fg }]} text={caption} onPrimary={isOwn} onLongPress={press} />
             </Pressable>
           )}
         </View>
@@ -1260,9 +1262,7 @@ const DocBubble = memo(function DocBubble({
           </View>
         )}
         {doc.caption ? (
-          <Text style={[styles.docCaption, { color: isOwn ? c.primaryForeground : c.foreground }]}>
-            {doc.caption}
-          </Text>
+          <LinkedText style={[styles.docCaption, { color: isOwn ? c.primaryForeground : c.foreground }]} text={doc.caption} onPrimary={isOwn} onLongPress={() => onLongPress(doc)} />
         ) : null}
       </Pressable>
       {!isOwn && sidekick}

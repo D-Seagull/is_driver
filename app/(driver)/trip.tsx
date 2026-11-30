@@ -59,6 +59,7 @@ import { ChatBackground } from "@/components/chat-background";
 import { MessageActionsSheet, type MessageActions } from "@/components/message-actions-sheet";
 import { UserCardSheet } from "@/components/user-card-sheet";
 import { MessageQuote } from "@/components/message-quote";
+import { LinkedText } from "@/components/linked-text";
 import { ScreenPlaceholder } from "@/components/screen-placeholder";
 import { StatusPicker } from "@/components/status-picker";
 import { Colors, Radius, Spacing } from "@/constants/theme";
@@ -1284,25 +1285,26 @@ const MessageBubble = memo(function MessageBubble({
                     variant={isMe ? "onPrimary" : "default"}
                   />
                 )}
-                <Text
+                <LinkedText
                   style={[
                     styles.bubbleText,
                     { color: isMe ? "#fff" : c.foreground },
                   ]}
-                >
-                  {(() => {
+                  onPrimary={isMe}
+                  onLongPress={onLongPress ? () => onLongPress(message) : undefined}
+                  text={(() => {
                     const { subject, body } = splitBroadcastSubject(
                       message.content,
                     );
-                    if (subject === null) return message.content;
-                    return (
-                      <>
-                        <Text style={{ fontWeight: "700" }}>{subject}</Text>
-                        {"\n\n" + body}
-                      </>
+                    return subject === null ? message.content : "\n\n" + body;
+                  })()}
+                  lead={(() => {
+                    const { subject } = splitBroadcastSubject(message.content);
+                    return subject === null ? null : (
+                      <Text style={{ fontWeight: "700" }}>{subject}</Text>
                     );
                   })()}
-                </Text>
+                />
               </>
             )}
           </Pressable>
@@ -1832,7 +1834,7 @@ const AlbumBubble = memo(function AlbumBubble({
                 ))}
                 {!!caption && (
                   <Pressable onLongPress={press} delayLongPress={350}>
-                    <Text style={[styles.albumCaption, { color: fg }]}>{caption}</Text>
+                    <LinkedText style={[styles.albumCaption, { color: fg }]} text={caption} onPrimary={isMe} onLongPress={press} />
                   </Pressable>
                 )}
               </>
