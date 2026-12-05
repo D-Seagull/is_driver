@@ -988,6 +988,7 @@ function TripWithChat({
             placeholderTextColor={c.mutedForeground}
             style={[
               styles.input,
+              !text && styles.inputEmpty,
               { color: c.foreground, backgroundColor: c.muted },
             ]}
             multiline
@@ -2495,12 +2496,16 @@ const styles = StyleSheet.create({
   replyBannerBar: { width: 2, alignSelf: "stretch", borderRadius: 1 },
   replyBannerTitle: { fontSize: 11, fontWeight: "600" },
   replyBannerText: { fontSize: 11, marginTop: 1 },
+  // Android keeps a multiline input at its grown height after the text is
+  // cleared; an empty composer is pinned back to one line.
+  inputEmpty: { height: 38 },
   input: {
     flex: 1,
     borderRadius: Radius.lg,
     paddingHorizontal: Spacing.md,
     paddingVertical: Platform.OS === "ios" ? 10 : 8,
     fontSize: 14,
+    minHeight: 38,
     maxHeight: 100,
   },
   sendBtn: {

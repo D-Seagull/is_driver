@@ -736,7 +736,7 @@ export default function DmScreen() {
             onBlur={typing.notifyStopTyping}
             placeholder={editing ? t('chat.editPlaceholder') : t('chat.messagePlaceholder')}
             placeholderTextColor={c.mutedForeground}
-            style={[styles.input, { color: c.foreground, backgroundColor: c.muted }]}
+            style={[styles.input, !text && styles.inputEmpty, { color: c.foreground, backgroundColor: c.muted }]}
             multiline
           />
           </>
@@ -1633,6 +1633,9 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: Spacing.sm,
   },
+  // Android keeps a multiline input at its grown height after the text is
+  // cleared; an empty composer is pinned back to one line.
+  inputEmpty: { height: 38 },
   input: {
     flex: 1,
     minHeight: 38,
