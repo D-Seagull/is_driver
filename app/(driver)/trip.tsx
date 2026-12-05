@@ -5,6 +5,7 @@ import { compressPhotos, PICKER_QUALITY } from "@/lib/compress-photo";
 import { editPhotos } from "@/lib/photo-edit";
 import { albumSizes, groupAlbums } from "@/lib/albums";
 import { AlbumGrid } from "@/components/album-grid";
+import { AudioDocRow } from "@/components/audio-doc-row";
 import { EDIT_WINDOW_MS } from "@/lib/constants";
 import { fullName, formatStopWindow } from "@/lib/format";
 import { roleBadgeIcon } from "@/lib/roles";
@@ -635,7 +636,7 @@ function TripWithChat({
         refreshing={refreshing}
         docsCount={
           tripDocs.filter(
-            (d) => !d.deletedAt && d.signedUrl && d.fileType !== "AUDIO",
+            (d) => !d.deletedAt && d.signedUrl,
           ).length
         }
         onOpenDocs={() => setDocsOpen(true)}
@@ -1108,7 +1109,7 @@ function TripWithChat({
       <TripDocsModal
         open={docsOpen}
         onClose={() => setDocsOpen(false)}
-        docs={tripDocs.filter((d) => d.fileType !== "AUDIO")}
+        docs={tripDocs}
         onUpload={showUploadSheet}
         uploading={upload.isPending}
         onOpenDoc={handleOpenDoc}
@@ -1339,7 +1340,7 @@ const MessageBubble = memo(function MessageBubble({
 
 // ─── Trip docs modal (folder button → tabs) ─────────────────────────────────
 
-type DocTab = "ALL" | "PHOTO" | "DOCUMENT";
+type DocTab = "ALL" | "PHOTO" | "DOCUMENT" | "AUDIO";
 
 function TripDocsModal({
   open,
@@ -1365,11 +1366,21 @@ function TripDocsModal({
   const live = docs.filter((d) => !d.deletedAt && d.signedUrl);
   const photos = live.filter((d) => d.fileType === "PHOTO");
   const documents = live.filter((d) => d.fileType === "DOCUMENT");
-  const filtered = tab === "ALL" ? live : tab === "PHOTO" ? photos : documents;
+  // Voice messages of the trip chat — they play right in the list.
+  const audios = live.filter((d) => d.fileType === "AUDIO");
+  const filtered =
+    tab === "ALL"
+      ? live
+      : tab === "PHOTO"
+        ? photos
+        : tab === "AUDIO"
+          ? audios
+          : documents;
   const counts = {
     ALL: live.length,
     PHOTO: photos.length,
     DOCUMENT: documents.length,
+    AUDIO: audios.length,
   };
 
   return (
@@ -1425,14 +1436,16 @@ function TripDocsModal({
 
         {/* Tabs */}
         <View style={[styles.docsTabs, { borderBottomColor: c.border }]}>
-          {(["ALL", "PHOTO", "DOCUMENT"] as DocTab[]).map((tabKey) => {
+          {(["ALL", "PHOTO", "DOCUMENT", "AUDIO"] as DocTab[]).map((tabKey) => {
             const active = tabKey === tab;
             const label =
               tabKey === "ALL"
                 ? t("documents.tabs.all")
                 : tabKey === "PHOTO"
                   ? t("documents.tabs.photos")
-                  : t("documents.tabs.documents");
+                  : tabKey === "AUDIO"
+                    ? t("documents.tabs.audio")
+                    : t("documents.tabs.documents");
             return (
               <Pressable
                 key={tabKey}
@@ -1470,7 +1483,10 @@ function TripDocsModal({
             data={filtered}
             keyExtractor={(d) => d.id}
             contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.sm }}
-            renderItem={({ item }) => (
+            renderItem={({ item }) =>
+              item.fileType === "AUDIO" ? (
+                <AudioDocRow doc={item} />
+              ) : (
               <Pressable
                 onPress={() => onOpenDoc(item)}
                 style={({ pressed }) => [
