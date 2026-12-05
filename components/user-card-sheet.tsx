@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Linking,
   Modal,
   Pressable,
   StyleSheet,
@@ -110,7 +111,13 @@ export function UserCardSheet({
                   />
                 ) : null}
                 {person.email ? (
-                  <Row icon="mail-outline" label={t('login.email', 'Email')} value={person.email} c={c} />
+                  <Row
+                    icon="mail-outline"
+                    label={t('login.email', 'Email')}
+                    value={person.email}
+                    c={c}
+                    onPress={() => void Linking.openURL(`mailto:${person.email}`).catch(() => {})}
+                  />
                 ) : null}
                 {person.language ? (
                   <Row
