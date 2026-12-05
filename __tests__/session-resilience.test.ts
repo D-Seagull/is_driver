@@ -66,6 +66,7 @@ jest.mock('@/lib/net-retry', () => {
       real.withSessionRetry(fn, isRejected, 3, 0),
   };
 });
+jest.mock('@/lib/sentry', () => ({ loginStep: jest.fn(), loginFailed: jest.fn() }));
 jest.mock('@/lib/i18n', () => ({ __esModule: true, default: { language: 'uk', t: (k: string) => k } }));
 
 import { useAuthStore } from '@/store/auth';
