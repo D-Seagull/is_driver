@@ -18,8 +18,8 @@ export function fullName(
 
 /**
  * Formats a stop's scheduled window for display, e.g. "14.08 · 08:00–10:00".
- * Returns "" when there's no meaningful time (both ends unset or 00:00), so
- * stops without a planned window render nothing. Mirrors the web helper.
+ * Without hours (both ends unset or 00:00) only the date shows, e.g. "14.08";
+ * nothing at all only when the stop has neither. Mirrors the web helper.
  */
 export function formatStopWindow(stop: {
   windowDate?: string | null;
@@ -29,10 +29,10 @@ export function formatStopWindow(stop: {
   const start = stop.windowStart && stop.windowStart !== '00:00' ? stop.windowStart : '';
   const endRaw = stop.windowEnd && stop.windowEnd !== '00:00' ? stop.windowEnd : '';
   const end = endRaw && endRaw !== start ? endRaw : '';
-  if (!start && !end) return '';
   const time = [start, end].filter(Boolean).join('–');
   const [, m, d] = (stop.windowDate ?? '').split('-');
   const date = m && d ? `${d}.${m}` : '';
+  if (!time) return date; // a day without hours still tells when
   return date ? `${date} · ${time}` : time;
 }
 
