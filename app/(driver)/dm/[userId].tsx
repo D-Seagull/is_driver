@@ -33,6 +33,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardPaddingView } from '@/components/keyboard-padding-view';
 
 import { ChatAvatar } from '@/components/chat-avatar';
+import { AudioDocRow } from '@/components/audio-doc-row';
 import { ChatBackground } from '@/components/chat-background';
 import { StatusDot } from '@/components/status-dot';
 import { useLastSeenText } from '@/components/last-seen';
@@ -736,7 +737,7 @@ export default function DmScreen() {
             onBlur={typing.notifyStopTyping}
             placeholder={editing ? t('chat.editPlaceholder') : t('chat.messagePlaceholder')}
             placeholderTextColor={c.mutedForeground}
-            style={[styles.input, { color: c.foreground, backgroundColor: c.muted }]}
+            style={[styles.input, !text && styles.inputEmpty, { color: c.foreground, backgroundColor: c.muted }]}
             multiline
           />
           </>
@@ -840,7 +841,7 @@ export default function DmScreen() {
       {/* Documents folder — quick access to every attachment in the chat */}
       <DocsFolderModal
         visible={folderOpen}
-        docs={liveDocs.filter((d) => d.fileType !== 'AUDIO')}
+        docs={liveDocs}
         onOpen={(d) => openDoc(d)}
         onUpload={showAttachSheet}
         uploading={uploadDocs.isPending}
@@ -1281,7 +1282,7 @@ const DocBubble = memo(function DocBubble({
 
 // ─── Documents folder modal — standardised with the Trip docs modal ───────
 
-type DocTab = 'ALL' | 'PHOTO' | 'DOCUMENT';
+type DocTab = 'ALL' | 'PHOTO' | 'DOCUMENT' | 'AUDIO';
 
 function DocsFolderModal({
   visible,
@@ -1306,8 +1307,16 @@ function DocsFolderModal({
 
   const photos = docs.filter((d) => d.fileType === 'PHOTO');
   const documents = docs.filter((d) => d.fileType === 'DOCUMENT');
-  const filtered = tab === 'ALL' ? docs : tab === 'PHOTO' ? photos : documents;
-  const counts = { ALL: docs.length, PHOTO: photos.length, DOCUMENT: documents.length };
+  // Voice messages of the chat — they play right in the list.
+  const audios = docs.filter((d) => d.fileType === 'AUDIO');
+  const filtered =
+    tab === 'ALL' ? docs : tab === 'PHOTO' ? photos : tab === 'AUDIO' ? audios : documents;
+  const counts = {
+    ALL: docs.length,
+    PHOTO: photos.length,
+    DOCUMENT: documents.length,
+    AUDIO: audios.length,
+  };
 
   return (
     <Modal
@@ -1351,14 +1360,16 @@ function DocsFolderModal({
 
         {/* Tabs */}
         <View style={[styles.docsTabs, { borderBottomColor: c.border }]}>
-          {(['ALL', 'PHOTO', 'DOCUMENT'] as DocTab[]).map((tabKey) => {
+          {(['ALL', 'PHOTO', 'DOCUMENT', 'AUDIO'] as DocTab[]).map((tabKey) => {
             const active = tabKey === tab;
             const label =
               tabKey === 'ALL'
                 ? t('documents.tabs.all')
                 : tabKey === 'PHOTO'
                   ? t('documents.tabs.photos')
-                  : t('documents.tabs.documents');
+                  : tabKey === 'AUDIO'
+                    ? t('documents.tabs.audio')
+                    : t('documents.tabs.documents');
             return (
               <Pressable
                 key={tabKey}
@@ -1393,7 +1404,9 @@ function DocsFolderModal({
             data={filtered}
             keyExtractor={(d) => d.id}
             contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.sm }}
-            renderItem={({ item }) => (
+            renderItem={({ item }) => item.fileType === 'AUDIO' ? (
+              <AudioDocRow doc={item} />
+            ) : (
               <Pressable
                 onPress={() => onOpen(item)}
                 style={({ pressed }) => [
@@ -1633,6 +1646,9 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: Spacing.sm,
   },
+  // Android keeps a multiline input at its grown height after the text is
+  // cleared; an empty composer is pinned back to one line.
+  inputEmpty: { height: 38 },
   input: {
     flex: 1,
     minHeight: 38,

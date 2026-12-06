@@ -9,6 +9,7 @@ import {
 } from 'zustand/middleware';
 
 import { configureApiAuth } from '@/lib/api';
+import { loginFailed, loginStep } from '@/lib/sentry';
 import { isSessionRejected, SessionUnreachableError } from '@/lib/session-errors';
 import { withSessionRetry } from '@/lib/net-retry';
 import {
@@ -200,15 +201,35 @@ export const useAuthStore = create<AuthState>()(
       isHydrated: false,
 
       requestOtp: async (phone) => {
-        await requestOtp(phone);
+        try {
+          await requestOtp(phone);
+          loginStep('request_otp', { channel: 'sms' });
+        } catch (err) {
+          loginFailed('request_otp', err);
+          throw err;
+        }
       },
 
       requestOtpVia: async (phone, channel) => {
-        await requestOtpVia(phone, channel);
+        try {
+          await requestOtpVia(phone, channel);
+          loginStep('request_otp', { channel });
+        } catch (err) {
+          loginFailed('request_otp', err);
+          throw err;
+        }
       },
 
       verifyOtp: async (phone, code) => {
-        const { user, token, refreshToken } = await verifyOtp(phone, code);
+        let verified: Awaited<ReturnType<typeof verifyOtp>>;
+        try {
+          verified = await verifyOtp(phone, code);
+          loginStep('verify_otp');
+        } catch (err) {
+          loginFailed('verify_otp', err);
+          throw err;
+        }
+        const { user, token, refreshToken } = verified;
         // Drop any stale socket so the new connection picks up the
         // fresh token. Without this getSocket() returns a singleton
         // that joined company-X under nobody, and the backend
@@ -228,7 +249,9 @@ export const useAuthStore = create<AuthState>()(
         // вийти й показати помилку на екрані коду.
         if (finalUser.role !== 'DRIVER') {
           get().logout();
-          throw new Error('DRIVER_ONLY');
+          const notDriver = new Error('DRIVER_ONLY');
+          loginFailed('verify_otp', notDriver);
+          throw notDriver;
         }
         // Open socket connection now that we have a token
         getSocket(get().token ?? undefined);
@@ -254,6 +277,11 @@ export const useAuthStore = create<AuthState>()(
           }
           set({ user, isLoading: false });
         } catch (err) {
+          // Offline launches are routine for drivers — report only a real
+          // server answer, not "no signal".
+          if ((err as { response?: unknown })?.response) {
+            loginFailed('session_restore', err);
+          }
           // No signal / server waking up: keep the saved session and open the
           // app with it — requests retry once the network is back. Only the
           // server rejecting the session (401 / 403) sends the user to login.

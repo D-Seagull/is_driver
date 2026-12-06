@@ -38,6 +38,40 @@ export function setSentryUser(id: string | null | undefined) {
 
 export const wrapRoot = Sentry.wrap;
 
+/**
+ * Sign-in trail for Sentry: each step leaves a breadcrumb (so a later crash
+ * shows how the user got there) and a failed step is reported as a warning.
+ *
+ * Privacy: never the phone number or the code — only the step, the HTTP
+ * status and the axios error code (e.g. ERR_NETWORK).
+ */
+export type LoginStep = 'app_start' | 'request_otp' | 'verify_otp' | 'session_restore';
+
+export function loginStep(step: LoginStep, detail?: Record<string, string | number>) {
+  Sentry.addBreadcrumb({ category: 'auth', message: `${step}: ok`, level: 'info', data: detail });
+}
+
+export function loginFailed(step: LoginStep, err: unknown) {
+  const e = err as { response?: { status?: number }; code?: string; message?: string };
+  const status = e?.response?.status;
+  // Our own error codes (e.g. DRIVER_ONLY) are safe to keep; anything else
+  // could be a server message, so only its presence is recorded.
+  const reason =
+    e?.code ?? (e?.message && /^[A-Z_]+$/.test(e.message) ? e.message : status ? 'http' : 'unknown');
+  Sentry.addBreadcrumb({
+    category: 'auth',
+    message: `${step}: failed`,
+    level: 'warning',
+    data: { status: status ?? 'none', reason },
+  });
+  Sentry.captureMessage(`Login ${step} failed`, {
+    level: 'warning',
+    tags: { auth_step: step, http_status: String(status ?? 'none'), reason },
+    // One issue per step + status, not one per message text.
+    fingerprint: ['login-failed', step, String(status ?? 'none'), reason],
+  });
+}
+
 function stripQuery(url: unknown): unknown {
   return typeof url === 'string' ? url.split('?')[0] : url;
 }

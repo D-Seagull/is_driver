@@ -322,7 +322,8 @@
     "tabs": {
       "all": "Visi",
       "photos": "Nuotraukos",
-      "documents": "Dokumentai"
+      "documents": "Dokumentai",
+      "audio": "Garso įrašai"
     },
     "fileTooLarge": "Failas per didelis: iki 20 MB dokumentui, 10 MB profilio nuotraukai, iki 10 failų vienu metu.",
     "fileTypeNotSupported": "Šis failo tipas nepalaikomas. Leidžiama: nuotraukos, PDF, Word, Excel, TXT, CSV."

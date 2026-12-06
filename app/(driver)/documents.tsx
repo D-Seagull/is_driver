@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AudioDocRow } from '@/components/audio-doc-row';
 import { NotificationBell } from '@/components/notification-bell';
 import { ScreenPlaceholder } from '@/components/screen-placeholder';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -42,7 +43,7 @@ import { formatDate } from '@/lib/format-date';
 import { useUser } from '@/store/auth';
 import { uploadErrorText } from '@/lib/upload-error';
 
-type Tab = 'ALL' | 'PHOTO' | 'DOCUMENT';
+type Tab = 'ALL' | 'PHOTO' | 'DOCUMENT' | 'AUDIO';
 
 interface FolderGroup {
   tripId: string;
@@ -53,6 +54,8 @@ interface FolderGroup {
   docs: DriverDocument[];
   photos: number;
   docsCount: number;
+  /** Voice messages from the trip chat. */
+  audios: number;
   isActive: boolean;
 }
 
@@ -84,6 +87,7 @@ export default function DocumentsScreen() {
       if (existing) {
         existing.docs.push(d);
         if (d.fileType === 'PHOTO') existing.photos++;
+        else if (d.fileType === 'AUDIO') existing.audios++;
         else existing.docsCount++;
       } else {
         const trip = d.trip;
@@ -103,6 +107,7 @@ export default function DocumentsScreen() {
           docs: [d],
           photos: d.fileType === 'PHOTO' ? 1 : 0,
           docsCount: d.fileType === 'DOCUMENT' ? 1 : 0,
+          audios: d.fileType === 'AUDIO' ? 1 : 0,
           isActive: tripId === activeTrip?.id,
         });
       }
@@ -426,6 +431,7 @@ function FolderModal({
     ALL: folder?.docs.length ?? 0,
     PHOTO: folder?.photos ?? 0,
     DOCUMENT: folder?.docsCount ?? 0,
+    AUDIO: folder?.audios ?? 0,
   };
 
   return (
@@ -480,14 +486,16 @@ function FolderModal({
 
         {/* Tabs */}
         <View style={[styles.tabs, { borderBottomColor: c.border }]}>
-          {(['ALL', 'PHOTO', 'DOCUMENT'] as Tab[]).map((tabKey) => {
+          {(['ALL', 'PHOTO', 'DOCUMENT', 'AUDIO'] as Tab[]).map((tabKey) => {
             const active = tabKey === tab;
             const label =
               tabKey === 'ALL'
                 ? t('documents.tabs.all')
                 : tabKey === 'PHOTO'
                   ? t('documents.tabs.photos')
-                  : t('documents.tabs.documents');
+                  : tabKey === 'AUDIO'
+                    ? t('documents.tabs.audio')
+                    : t('documents.tabs.documents');
             return (
               <Pressable
                 key={tabKey}
@@ -523,7 +531,9 @@ function FolderModal({
             data={filtered}
             keyExtractor={(d) => d.id}
             contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.sm }}
-            renderItem={({ item }) => (
+            renderItem={({ item }) => item.fileType === 'AUDIO' ? (
+              <AudioDocRow doc={item} />
+            ) : (
               <DocCard
                 doc={item}
                 colors={c}

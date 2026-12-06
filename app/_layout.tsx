@@ -17,7 +17,9 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ThemeProvider } from '@/hooks/use-theme';
 import { setAppLanguage } from '@/lib/i18n';
 import { queryClient } from '@/lib/query';
-import { initSentry, setSentryUser, wrapRoot } from '@/lib/sentry';
+import * as Updates from 'expo-updates';
+
+import { initSentry, loginStep, setSentryUser, wrapRoot } from '@/lib/sentry';
 import { useOtaUpdates } from '@/lib/updates';
 import { useAuthStore } from '@/store/auth';
 
@@ -28,6 +30,12 @@ LogBox.ignoreLogs(['InteractionManager has been deprecated']);
 
 // Before anything renders, so errors during startup are reported too.
 initSentry();
+// First crumb of every session: which OTA bundle is running (a crash right
+// after an update shows up against the right one).
+loginStep('app_start', {
+  update: Updates.updateId ?? 'embedded',
+  embedded: Updates.isEmbeddedLaunch ? 1 : 0,
+});
 
 // Tell React Query when the app returns to foreground from background.
 // We track the PREVIOUS state so we only trigger on a real background→active
