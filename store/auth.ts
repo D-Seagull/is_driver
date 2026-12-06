@@ -35,6 +35,16 @@ const STORE_KEY = 'auth-storage';
 // blow past that). Keys allow [A-Za-z0-9._-].
 const TOKEN_KEY = 'auth_token';
 const REFRESH_KEY = 'auth_refresh';
+// Token writes also happen in the background on a locked iPhone (silent
+// token refresh). The default WHEN_UNLOCKED keychain class refuses them
+// ("User interaction is not allowed") and the rotated refresh token is lost
+// -> logout on next launch. AFTER_FIRST_UNLOCK is Apple's class for
+// background work. Reads don't filter by class, so old items still load and
+// pick the new class up on their next write. Android ignores the option.
+const KEYCHAIN_WRITE: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+};
+
 
 const isWeb = Platform.OS === 'web';
 
@@ -141,12 +151,12 @@ const secureAuthStorage: StateStorage = {
     if (token || refreshToken) keychainUnreadable = false;
     await Promise.all([
       token
-        ? SecureStore.setItemAsync(TOKEN_KEY, token)
+        ? SecureStore.setItemAsync(TOKEN_KEY, token, KEYCHAIN_WRITE)
         : mayDelete
           ? SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {})
           : Promise.resolve(),
       refreshToken
-        ? SecureStore.setItemAsync(REFRESH_KEY, refreshToken)
+        ? SecureStore.setItemAsync(REFRESH_KEY, refreshToken, KEYCHAIN_WRITE)
         : mayDelete
           ? SecureStore.deleteItemAsync(REFRESH_KEY).catch(() => {})
           : Promise.resolve(),

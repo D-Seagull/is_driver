@@ -50,6 +50,26 @@ export function placeholderWaveform(bars = WAVEFORM_BARS): number[] {
   return Array.from({ length: bars }, (_, i) => 28 + Math.round(14 * Math.sin(i * 0.9)));
 }
 
+/**
+ * The stored bars squeezed or stretched to the `n` that fit the drawn width
+ * (bars have a fixed pixel width, so their count follows the width — that is
+ * what keeps the edges crisp). Shrinking averages each slice; stretching
+ * repeats the nearest bar.
+ */
+export function resampleBars(bars: number[], n: number): number[] {
+  if (n <= 0 || bars.length === 0) return [];
+  if (n === bars.length) return bars;
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const from = Math.floor((i * bars.length) / n);
+    const to = Math.max(from + 1, Math.floor(((i + 1) * bars.length) / n));
+    let sum = 0;
+    for (let j = from; j < to; j++) sum += bars[j];
+    out.push(Math.round(sum / (to - from)));
+  }
+  return out;
+}
+
 /** "0:07" / "12:03". */
 export function formatClock(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));

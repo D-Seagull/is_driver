@@ -4,18 +4,31 @@ import {
   useAudioPlayer,
   useAudioPlayerStatus,
 } from 'expo-audio';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { type GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { formatClock, parseWaveform, placeholderWaveform } from '@/lib/waveform';
+import {
+  formatClock,
+  parseWaveform,
+  placeholderWaveform,
+  resampleBars,
+} from '@/lib/waveform';
 
 // One voice message at a time: the one playing is paused when another starts.
 let pauseCurrent: (() => void) | null = null;
 
 const SPEEDS = [1, 1.5, 2] as const;
+
+// Bars have a FIXED width; how many fit follows the measured width. Stretching
+// a fixed count with flex made ~1.7 px bars that the screen rounded to 1 or
+// 2 px at random — the ragged look.
+const BAR_W = 3;
+const BAR_GAP = 2;
+const STEP = BAR_W + BAR_GAP;
+const THUMB = 10;
 
 interface Props {
   uri: string;
@@ -25,12 +38,17 @@ interface Props {
   waveform?: string | null;
   /** Own message: drawn on the primary bubble, so light on dark. */
   isOwn: boolean;
-  /** Take the whole width of the parent (the composer's preview) instead of a bubble's fixed one. */
-  fullWidth?: boolean;
+  /**
+   * The composer's preview: takes the parent's width and fits ONE line
+   * (time and speed beside the wave, not under it) so it stays inside the
+   * rounded input pill.
+   */
+  compact?: boolean;
 }
 
 /**
- * Voice message in a chat bubble: play / pause, the waveform (tap to seek), the length (counting up while playing) and a 1× / 1.5× / 2× toggle.
+ * Voice message: play / pause, the waveform with a thumb (tap or drag to
+ * seek), the time and a 1× / 1.5× / 2× toggle.
  *
  * The native player is created only on the first tap — a long chat holds
  * many of these, and an idle one must cost nothing.
@@ -41,7 +59,7 @@ export function VoiceMessagePlayer(props: Props) {
   return <LivePlayer {...props} />;
 }
 
-function LivePlayer({ uri, durationMs, waveform, isOwn, fullWidth }: Props) {
+function LivePlayer({ uri, durationMs, waveform, isOwn, compact }: Props) {
   const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
   const [speedIdx, setSpeedIdx] = useState(0);
@@ -89,7 +107,7 @@ function LivePlayer({ uri, durationMs, waveform, isOwn, fullWidth }: Props) {
       durationMs={durationMs}
       waveform={waveform}
       isOwn={isOwn}
-      fullWidth={fullWidth}
+      compact={compact}
       playing={status.playing}
       currentMs={currentMs}
       totalMs={totalMs}
@@ -108,7 +126,7 @@ function PlayerView({
   isOwn,
   durationMs,
   waveform,
-  fullWidth,
+  compact = false,
   playing = false,
   currentMs = 0,
   totalMs,
@@ -128,66 +146,128 @@ function PlayerView({
   const { t } = useTranslation();
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
-  const [barWidth, setBarWidth] = useState(0);
+  const [waveWidth, setWaveWidth] = useState(0);
+  // While a finger drags along the wave: where it is (0…1), drawn at once;
+  // the player seeks on release.
+  const [dragRatio, setDragRatio] = useState<number | null>(null);
+
+  const waveH = compact ? 22 : 24;
+  const count = waveWidth > 0 ? Math.max(1, Math.floor((waveWidth + BAR_GAP) / STEP)) : 0;
+  const drawnW = Math.max(0, count * STEP - BAR_GAP);
+  const bars = useMemo(
+    () => resampleBars(parseWaveform(waveform) ?? placeholderWaveform(), count),
+    [waveform, count],
+  );
 
   const total = totalMs ?? durationMs ?? 0;
-  const progress = total ? Math.min(1, currentMs / total) : 0;
+  const progress = dragRatio ?? (total ? Math.min(1, currentMs / total) : 0);
+  const playedBars = progress * count;
+  const started = playing || currentMs > 0 || dragRatio !== null;
+  const showThumb = !!onSeek && started && drawnW > 0;
+
   const fg = isOwn ? c.primaryForeground : c.foreground;
   const muted = isOwn ? `${c.primaryForeground}B3` : c.mutedForeground;
   const track = isOwn ? `${c.primaryForeground}55` : `${c.primary}40`;
   const fill = isOwn ? c.primaryForeground : c.primary;
-  const bars = parseWaveform(waveform) ?? placeholderWaveform();
-  const playedBars = Math.round(progress * bars.length);
+
+  const shownMs = dragRatio !== null ? dragRatio * total : currentMs;
+  const timeText = started
+    ? `${formatClock(shownMs)} / ${formatClock(total)}`
+    : formatClock(total);
+
+  const ratioAt = (e: GestureResponderEvent) =>
+    drawnW > 0 ? Math.min(1, Math.max(0, e.nativeEvent.locationX / drawnW)) : 0;
+
+  const wave = (
+    <View
+      style={[styles.wave, compact && styles.waveCompact, { height: waveH }]}
+      onLayout={(e) => setWaveWidth(e.nativeEvent.layout.width)}
+      hitSlop={{ top: 8, bottom: 8 }}
+      onStartShouldSetResponder={() => !!onSeek}
+      onResponderGrant={(e) => setDragRatio(ratioAt(e))}
+      onResponderMove={(e) => setDragRatio(ratioAt(e))}
+      onResponderRelease={(e) => {
+        const r = ratioAt(e);
+        setDragRatio(null);
+        onSeek?.(r);
+      }}
+      onResponderTerminate={() => setDragRatio(null)}
+    >
+      {/* pointerEvents none: locationX must be measured on the wave itself,
+          never on whichever bar the finger happens to land on. */}
+      <View pointerEvents="none" style={[styles.bars, { height: waveH }]}>
+        {bars.map((v, i) => (
+          <View
+            key={i}
+            style={{
+              width: BAR_W,
+              marginRight: i < bars.length - 1 ? BAR_GAP : 0,
+              height: Math.round(3 + (v / 100) * (waveH - 3)),
+              borderRadius: BAR_W / 2,
+              backgroundColor: i < playedBars ? fill : track,
+            }}
+          />
+        ))}
+      </View>
+      {showThumb && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.thumb,
+            {
+              left: Math.min(drawnW, Math.max(0, progress * drawnW)) - THUMB / 2,
+              top: (waveH - THUMB) / 2,
+              backgroundColor: fill,
+            },
+          ]}
+        />
+      )}
+    </View>
+  );
+
+  const speedBtn = (
+    <Pressable onPress={onSpeed} disabled={!onSpeed} hitSlop={10}>
+      <Text style={[styles.speed, { color: onSpeed ? fg : muted }]}>{speed}×</Text>
+    </Pressable>
+  );
 
   return (
-    <View style={[styles.row, fullWidth && styles.rowFill]}>
+    <View style={[styles.row, compact && styles.rowCompact]}>
       <Pressable
         onPress={onPlay}
         accessibilityLabel={playing ? t('voice.pause') : t('voice.play')}
         style={[
           styles.playBtn,
+          compact && styles.playBtnCompact,
           { backgroundColor: isOwn ? `${c.primaryForeground}33` : `${c.primary}1A` },
         ]}
       >
         <Ionicons
           name={playing ? 'pause' : 'play'}
-          size={18}
+          size={compact ? 16 : 18}
           color={isOwn ? c.primaryForeground : c.primary}
           style={playing ? undefined : { marginLeft: 2 }}
         />
       </Pressable>
-      <View style={styles.mid}>
-        <Pressable
-          disabled={!onSeek}
-          onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-          onPress={(e) => {
-            if (barWidth > 0) {
-              onSeek?.(Math.min(1, Math.max(0, e.nativeEvent.locationX / barWidth)));
-            }
-          }}
-          hitSlop={{ top: 6, bottom: 6 }}
-          style={styles.wave}
-        >
-          {bars.map((v, i) => (
-            <View
-              key={i}
-              style={[
-                styles.bar,
-                {
-                  height: 3 + (v / 100) * 21,
-                  backgroundColor: i < playedBars ? fill : track,
-                },
-              ]}
-            />
-          ))}
-        </Pressable>
-        <Text style={[styles.time, { color: muted }]}>
-          {formatClock(playing || currentMs > 0 ? currentMs : total)}
-        </Text>
-      </View>
-      <Pressable onPress={onSpeed} disabled={!onSpeed} hitSlop={8}>
-        <Text style={[styles.speed, { color: onSpeed ? fg : muted }]}>{speed}×</Text>
-      </Pressable>
+      {compact ? (
+        <>
+          {wave}
+          <Text style={[styles.time, { color: muted }]} numberOfLines={1}>
+            {formatClock(started ? shownMs : total)}
+          </Text>
+          {speedBtn}
+        </>
+      ) : (
+        <View style={styles.mid}>
+          {wave}
+          <View style={styles.meta}>
+            <Text style={[styles.time, { color: muted }]} numberOfLines={1}>
+              {timeText}
+            </Text>
+            {speedBtn}
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -201,7 +281,14 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     width: 250,
   },
-  rowFill: { width: undefined, flex: 1 },
+  rowCompact: {
+    width: undefined,
+    flex: 1,
+    gap: 8,
+    paddingLeft: 4,
+    paddingRight: 12,
+    paddingVertical: 4,
+  },
   playBtn: {
     width: 36,
     height: 36,
@@ -209,9 +296,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mid: { flex: 1, gap: 4 },
-  wave: { height: 26, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  bar: { flex: 1, borderRadius: 2, minWidth: 2 },
+  playBtnCompact: { width: 30, height: 30, borderRadius: 15 },
+  mid: { flex: 1, gap: 3 },
+  wave: { justifyContent: 'center' },
+  waveCompact: { flex: 1 },
+  bars: { flexDirection: 'row', alignItems: 'center' },
+  thumb: { position: 'absolute', width: THUMB, height: THUMB, borderRadius: THUMB / 2 },
+  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   time: { fontSize: 11, fontVariant: ['tabular-nums'] },
-  speed: { fontSize: 11, fontWeight: '700', width: 26, textAlign: 'center' },
+  speed: { fontSize: 11, fontWeight: '700', minWidth: 24, textAlign: 'right' },
 });
