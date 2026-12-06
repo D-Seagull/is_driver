@@ -977,6 +977,10 @@ function TripWithChat({
               color={c.mutedForeground}
             />
           </Pressable>
+          </>
+        )}
+          {/* Always mounted: unmounting it while the mic is held closed the keyboard,
+              the composer jumped and the mic slid out from under the finger. */}
           <TextInput
             value={text}
             onChangeText={(v) => {
@@ -991,14 +995,13 @@ function TripWithChat({
               styles.input,
               !text && styles.inputEmpty,
               { color: c.foreground, backgroundColor: c.muted },
-            ]}
+            (voice.recording || voice.draft) && styles.inputHidden,
+          ]}
             multiline
             maxLength={1000}
             returnKeyType="default"
             blurOnSubmit={false}
           />
-          </>
-        )}
         {/* One button for the whole hold: the composer changes around it. */}
         {voice.draft ? (
           <VoiceSendButton onPress={voice.sendDraft} />
@@ -2515,6 +2518,7 @@ const styles = StyleSheet.create({
   // Android keeps a multiline input at its grown height after the text is
   // cleared; an empty composer is pinned back to one line.
   inputEmpty: { height: 38 },
+  inputHidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   input: {
     flex: 1,
     borderRadius: Radius.lg,

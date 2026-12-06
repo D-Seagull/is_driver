@@ -688,6 +688,10 @@ export default function GroupChatScreen() {
           >
             <Ionicons name="happy-outline" size={24} color={c.mutedForeground} />
           </Pressable>
+          </>
+        )}
+          {/* Always mounted: unmounting it while the mic is held closed the keyboard,
+              the composer jumped and the mic slid out from under the finger. */}
           <TextInput
             value={text}
             onChangeText={(v) => {
@@ -697,11 +701,11 @@ export default function GroupChatScreen() {
             onBlur={typing.notifyStopTyping}
             placeholder={editing ? t('chat.editPlaceholder') : t('chat.messagePlaceholder')}
             placeholderTextColor={c.mutedForeground}
-            style={[styles.input, !text && styles.inputEmpty, { color: c.foreground, backgroundColor: c.muted }]}
+            style={[styles.input, !text && styles.inputEmpty, { color: c.foreground, backgroundColor: c.muted },
+            (voice.recording || voice.draft) && styles.inputHidden,
+          ]}
             multiline
           />
-          </>
-        )}
         {/* One button for the whole hold: the composer changes around it. */}
         {voice.draft ? (
           <VoiceSendButton onPress={voice.sendDraft} />
@@ -1642,6 +1646,7 @@ const styles = StyleSheet.create({
   // Android keeps a multiline input at its grown height after the text is
   // cleared; an empty composer is pinned back to one line.
   inputEmpty: { height: 38 },
+  inputHidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   input: {
     flex: 1,
     minHeight: 38,

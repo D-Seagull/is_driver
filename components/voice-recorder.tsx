@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { playVoiceStartCue, playVoiceStopCue, preloadVoiceCues } from '@/lib/voice-cues';
 import { buildWaveform, dbToLevel, formatClock, waveformToString } from '@/lib/waveform';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -84,6 +85,9 @@ export function useVoiceRecorder(
   useEffect(() => {
     onSendRef.current = onSend;
   });
+  useEffect(() => {
+    preloadVoiceCues();
+  }, []);
 
   const releaseRecorder = useCallback(() => {
     const r = recorderRef.current;
@@ -113,6 +117,8 @@ export function useVoiceRecorder(
       await setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
       const uri = recorder?.uri;
       releaseRecorder();
+      // End cue: only for a real hold, and only now that the mic is closed.
+      if (durationMs >= VOICE_MIN_MS) playVoiceStopCue();
       if (!keep || !uri) return;
       if (durationMs < VOICE_MIN_MS) {
         // A tap, not a hold: say how it works.
@@ -140,6 +146,10 @@ export function useVoiceRecorder(
         return;
       }
       // Let go while the permission dialog was up: nothing to record.
+      if (!holding.current) return;
+      // Start cue first, while the mic is still closed so it is not recorded.
+      await playVoiceStartCue();
+      // Let go during the cue: nothing to record.
       if (!holding.current) return;
       // iOS: recording needs the session switched on; played back normally
       // afterwards (see finish).
