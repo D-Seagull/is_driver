@@ -3,8 +3,10 @@ import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { VOICE_CUE_ASSETS } from './voice-cue-assets';
 
 /**
- * Cues for the hold-to-record mic: "pip-pip" when the recording starts, the
- * same two tones in REVERSE when the finger is lifted. Plain bundled assets
+ * Cues for the hold-to-record mic: two soft marimba notes when the recording
+ * starts, the same notes in REVERSE when the finger is lifted. Each file opens
+ * with 60 ms of silence: iOS drops the first sound while it wakes the audio
+ * session, so the cue used to start halfway through. Plain bundled assets
  * (`require`), so they ship over the air.
  *
  * One preloaded player per cue, rewound with seekTo(0) before each play.
@@ -13,8 +15,8 @@ import { VOICE_CUE_ASSETS } from './voice-cue-assets';
  * the stop cue after it is switched back — so neither lands in the take.
  */
 
-/** Length of the cue (0.19 s) plus a little slack; recording waits this long. */
-export const VOICE_CUE_MS = 210;
+/** Length of the cue file (0.23 s) plus a little slack; recording waits this long. */
+export const VOICE_CUE_MS = 240;
 
 type Cue = 'start' | 'stop';
 const players: Partial<Record<Cue, AudioPlayer>> = {};
