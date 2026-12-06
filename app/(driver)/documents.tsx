@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from 'expo-router';
+import { useNavigation , Stack } from 'expo-router';
 import type { DrawerNavigationProp } from 'expo-router/drawer';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openRemoteFile, readableFileName } from '@/lib/open-file';
@@ -227,7 +226,7 @@ export default function DocumentsScreen() {
         <InsetScrollView
           contentContainerStyle={{ flexGrow: 1 }}
           refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} />
+            <RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch(); }} />
           }
         >
           <ScreenPlaceholder
@@ -272,7 +271,7 @@ export default function DocumentsScreen() {
               keyExtractor={(f) => f.tripId}
               contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.sm }}
               refreshControl={
-                <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} />
+                <RefreshControl refreshing={isRefetching} onRefresh={() => { void refetch(); }} />
               }
               renderItem={({ item }) => (
                 <FolderCard folder={item} colors={c} onPress={() => setOpenFolder(item)} />

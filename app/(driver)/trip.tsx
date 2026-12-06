@@ -9,13 +9,12 @@ import { AudioDocRow } from "@/components/audio-doc-row";
 import { EDIT_WINDOW_MS } from "@/lib/constants";
 import { fullName, formatStopWindow } from "@/lib/format";
 import { roleBadgeIcon } from "@/lib/roles";
-import { useIsFocused, useNavigation } from "expo-router";
+import { useIsFocused, useNavigation , router, Stack, useLocalSearchParams } from "expo-router";
 import type { DrawerNavigationProp } from "expo-router/drawer";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
-import { router, Stack, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -57,7 +56,7 @@ import {
 } from "@/components/voice-recorder";
 import { VoiceMessagePlayer } from "@/components/voice-message-player";
 import { ChatBackground } from "@/components/chat-background";
-import { MessageActionsSheet, type MessageActions } from "@/components/message-actions-sheet";
+import { MessageActionsSheet } from "@/components/message-actions-sheet";
 import { UserCardSheet } from "@/components/user-card-sheet";
 import { MessageQuote } from "@/components/message-quote";
 import { LinkedText } from "@/components/linked-text";
@@ -222,7 +221,6 @@ function TripWithChat({
   const nextTrip = isActiveView
     ? myTrips.find((tp) => tp.id !== trip.id && tp.status !== "DELIVERED")
     : undefined;
-  const insets = useSafeAreaInsets();
   // Safe-area pad when the keyboard is closed, small gap when it's open.
   const isFocused = useIsFocused();
   // Trip chat open on screen → its message banners leave the tray.
@@ -233,7 +231,7 @@ function TripWithChat({
   // the driver opens the active trip with one already queued) and fades out
   // after a few seconds. The order stays reachable from the Trips list.
   const [showNextStrip, setShowNextStrip] = useState(false);
-  const nextStripOpacity = useRef(new Animated.Value(0)).current;
+  const [nextStripOpacity] = useState(() => new Animated.Value(0));
   const shownNextIdRef = useRef<string | null>(null);
   const nextTripId = nextTrip?.id ?? null;
   useEffect(() => {
@@ -264,6 +262,7 @@ function TripWithChat({
   // from a sheet that can hide the keyboard without telling this window.
   const composerPad = useComposerBottomPadding(replyingTo?.id ?? editing?.id ?? null);
   const [msgSheetFor, setMsgSheetFor] = useState<ChatMessage | null>(null);
+  const [msgSheetAt, setMsgSheetAt] = useState(0);
   const [docSheetFor, setDocSheetFor] = useState<DriverDocument | null>(null);
   const [newMsgCount, setNewMsgCount] = useState(0);
   // Round jump-to-latest button, shown when scrolled up with no new-message
@@ -553,18 +552,23 @@ function TripWithChat({
         Alert.alert(t("documents.cannotOpen"), (e as Error).message);
       }
     },
-    [t, galleryPhotos, docsOpen],
+    [t, galleryPhotos, docsOpen, setDocsOpen, setGalleryIndex],
   );
 
   // Stable long-press handlers so memoized bubbles don't re-render every time
   // the parent re-renders (typing indicator, keyboard, new message, …).
+  // The press time decides whether "Edit" is still offered (the clock is read
+  // here, in the handler, not during render).
   const handleMsgLongPress = useCallback(
-    (m: ChatMessage) => setMsgSheetFor(m),
-    [],
+    (m: ChatMessage) => {
+      setMsgSheetAt(Date.now());
+      setMsgSheetFor(m);
+    },
+    [setMsgSheetAt, setMsgSheetFor],
   );
   const handleDocLongPress = useCallback(
     (d: DriverDocument) => setDocSheetFor(d),
-    [],
+    [setDocSheetFor],
   );
 
   // Row renderer — memoized so FlatList only re-runs it when one of these
@@ -624,6 +628,7 @@ function TripWithChat({
       handleOpenDoc,
       scrollToMessage,
       docLabel,
+      setCardUserId,
     ],
   );
 
@@ -751,7 +756,7 @@ function TripWithChat({
                 <View style={{ paddingVertical: Spacing.md }}>
                   <ActivityIndicator size="small" color={c.mutedForeground} />
                 </View>
-              ) : null
+              ) : undefined
             }
             scrollEventThrottle={64}
             // iOS: prevent the list's gesture/inset behavior from swallowing
@@ -1065,7 +1070,7 @@ function TripWithChat({
                 onEdit:
                   msgSheetFor.senderId === user?.id &&
                   !msgSheetFor.deletedAt &&
-                  Date.now() - new Date(msgSheetFor.createdAt).getTime() <
+                  msgSheetAt - new Date(msgSheetFor.createdAt).getTime() <
                     EDIT_WINDOW_MS
                     ? () => {
                         const m = msgSheetFor;
@@ -1898,7 +1903,6 @@ function TripInfoCard({
   docsCount: number;
   onOpenDocs: () => void;
 }) {
-  const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? "light"];
   const [collapsed, setCollapsed] = useState(true);
   // Cap the expanded stops list so a trip with many stops scrolls inside the

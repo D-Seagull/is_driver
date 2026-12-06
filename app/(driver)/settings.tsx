@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -95,12 +95,15 @@ export default function DriverSettingsScreen() {
   const setVibration = useAlertPrefs((s) => s.setVibration);
 
   // Sync when the underlying user changes (e.g. after avatar upload).
-  useEffect(() => {
-    if (!user) return;
-    setFirstName(user.firstName ?? '');
-    setLastName(user.lastName ?? '');
-    setLanguage((user.language as DriverLanguage | undefined) ?? 'EN');
-  }, [user]);
+  const [syncedUser, setSyncedUser] = useState(user);
+  if (user !== syncedUser) {
+    setSyncedUser(user);
+    if (user) {
+      setFirstName(user.firstName ?? '');
+      setLastName(user.lastName ?? '');
+      setLanguage((user.language as DriverLanguage | undefined) ?? 'EN');
+    }
+  }
 
   const isProfileDirty =
     firstName.trim() !== (user?.firstName ?? '') ||

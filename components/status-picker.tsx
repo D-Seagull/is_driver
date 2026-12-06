@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRef, useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Dimensions,
@@ -46,7 +46,7 @@ export function StatusPicker({
 }) {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
-  const triggerRef = useRef<View>(null);
+  const triggerRef = useRef<ComponentRef<typeof Pressable>>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
 

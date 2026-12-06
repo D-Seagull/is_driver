@@ -37,7 +37,7 @@ export default function TripsScreen() {
   const { data: activeTrip } = useActiveTrip();
   const activeId = activeTrip?.id ?? null;
   const { data: unreadData } = useDriverUnread();
-  const tripUnread = unreadData?.tripUnread ?? {};
+  const tripUnread = useMemo(() => unreadData?.tripUnread ?? {}, [unreadData]);
   const [query, setQuery] = useState('');
   const [manualRefreshing, setManualRefreshing] = useState(false);
 

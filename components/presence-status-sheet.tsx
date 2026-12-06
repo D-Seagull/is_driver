@@ -39,6 +39,12 @@ const VACATION_PRESETS: { key: string; hours: number }[] = [
   { key: 'weeks2', hours: 336 },
 ];
 
+// `statusUntil` for "busy / sleep for N hours" — module-level so the
+// clock read stays out of the component (react-hooks/purity).
+function hoursFromNowIso(hours: number): string {
+  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+}
+
 /**
  * Reusable presence-status sheet — Online / Busy / Sleep ▶, with a
  * second sheet for sleep duration. Mounts the modals as the consumer
@@ -87,7 +93,7 @@ export function PresenceStatusSheet({
       const current = useAuthStore.getState().user;
       const statusUntil =
         status !== 'ONLINE' && hours
-          ? new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
+          ? hoursFromNowIso(hours)
           : null;
       if (current) {
         setUser({ ...current, status, statusUntil });

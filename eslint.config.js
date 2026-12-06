@@ -25,6 +25,9 @@ module.exports = defineConfig([
           ],
         },
       ],
+      // False alarm for the documented default-instance APIs
+      // (axios.isAxiosError, i18n.use / i18n.changeLanguage).
+      'import/no-named-as-default-member': 'off',
     },
   },
   {

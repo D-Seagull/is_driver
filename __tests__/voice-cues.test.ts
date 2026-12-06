@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 
 import { playVoiceStartCue, playVoiceStopCue, VOICE_CUE_MS } from '@/lib/voice-cues';
 
-const seekTo = jest.fn<() => Promise<void>>(() => Promise.resolve());
+const seekTo = jest.fn<(seconds: number) => Promise<void>>(() => Promise.resolve());
 const play = jest.fn();
 const createAudioPlayer = jest.fn((_asset?: unknown) => ({ seekTo, play }));
 

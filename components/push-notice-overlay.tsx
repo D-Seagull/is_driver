@@ -5,18 +5,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-// In Android Expo Go SDK 53+ importing expo-notifications THROWS at module
-// load time via DevicePushTokenAutoRegistration.fx.js. iOS Expo Go still
-// works via Apple's legacy host.exp.Exponent bundle, and EAS dev/prod builds
-// always work. So we only skip the require for Android-Expo-Go.
-const isExpoGoAndroid =
-  Constants.appOwnership === 'expo' && Platform.OS === 'android';
-type NotificationsModule = typeof import('expo-notifications');
-const Notifications: NotificationsModule | null = isExpoGoAndroid
-  ? null
-  : // eslint-disable-next-line @typescript-eslint/no-require-imports
-    (require('expo-notifications') as NotificationsModule);
-
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { tripKeys, useMyTrips } from '@/hooks/use-trips';
@@ -31,6 +19,18 @@ import { answerDepart, updateDriverTripStatus } from '@/lib/trips-api';
 import { diagLog } from '@/lib/diag-log';
 import { Trip } from '@/lib/types';
 import { useAuthStore } from '@/store/auth';
+
+// In Android Expo Go SDK 53+ importing expo-notifications THROWS at module
+// load time via DevicePushTokenAutoRegistration.fx.js. iOS Expo Go still
+// works via Apple's legacy host.exp.Exponent bundle, and EAS dev/prod builds
+// always work. So we only skip the require for Android-Expo-Go.
+const isExpoGoAndroid =
+  Constants.appOwnership === 'expo' && Platform.OS === 'android';
+type NotificationsModule = typeof import('expo-notifications');
+const Notifications: NotificationsModule | null = isExpoGoAndroid
+  ? null
+  : // eslint-disable-next-line @typescript-eslint/no-require-imports
+    (require('expo-notifications') as NotificationsModule);
 
 type NoticeKind = 'info' | 'newTrip' | 'depart';
 
@@ -327,6 +327,9 @@ export function PushNoticeOverlay() {
           new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
       );
     for (const trip of waiting) {
+      // Syncing server data into the question queue is this effect's job;
+      // enqueue dedupes (seen / accepted / status), so re-runs are no-ops.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       enqueue({
         kind: 'newTrip',
         title: t('push.newTripTitle'),
@@ -473,7 +476,7 @@ export function PushNoticeOverlay() {
       visible={!!notice}
       transparent
       animationType="fade"
-      onRequestClose={() => dismissable && close()}
+      onRequestClose={() => { if (dismissable) close(); }}
     >
       <Pressable
         style={styles.backdrop}

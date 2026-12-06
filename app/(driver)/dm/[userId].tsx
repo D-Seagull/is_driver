@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useIsFocused } from 'expo-router';
+import { useFocusEffect, useIsFocused , router, useLocalSearchParams } from 'expo-router';
 import { diagLog } from '@/lib/diag-log';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openRemoteFile, readableFileName } from '@/lib/open-file';
@@ -570,7 +569,7 @@ export default function DmScreen() {
               <View style={{ paddingVertical: Spacing.md }}>
                 <ActivityIndicator size="small" color={c.mutedForeground} />
               </View>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) =>
             item.kind === 'msg' ? (
