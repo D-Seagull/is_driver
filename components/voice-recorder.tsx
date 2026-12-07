@@ -316,7 +316,7 @@ export function VoicePreviewBar({
           durationMs={draft.durationMs}
           waveform={draft.waveform}
           isOwn={false}
-          fullWidth
+          compact
         />
       </View>
     </View>
@@ -372,7 +372,9 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
   },
-  preview: { flex: 1, borderRadius: 19, overflow: 'hidden' },
+  // One line, 38 high like the input it replaces — the compact player fits
+  // inside the rounded pill instead of spilling past it.
+  preview: { flex: 1, minHeight: 38, borderRadius: 19, overflow: 'hidden', flexDirection: 'row', alignItems: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5 },
   time: { fontSize: 15, fontVariant: ['tabular-nums'] },
   hint: { flex: 1, fontSize: 12, textAlign: 'right' },

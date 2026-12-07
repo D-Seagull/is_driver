@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
@@ -367,13 +367,20 @@ function RateModal({
   const [anonymous, setAnonymous] = useState(initialAnonymous);
 
   // Reset when reopening (covers the case where the manager swaps too).
-  useEffect(() => {
+  const [seededFor, setSeededFor] = useState({ open, initialScore, initialComment, initialAnonymous });
+  if (
+    seededFor.open !== open ||
+    seededFor.initialScore !== initialScore ||
+    seededFor.initialComment !== initialComment ||
+    seededFor.initialAnonymous !== initialAnonymous
+  ) {
+    setSeededFor({ open, initialScore, initialComment, initialAnonymous });
     if (open) {
       setScore(initialScore);
       setComment(initialComment);
       setAnonymous(initialAnonymous);
     }
-  }, [open, initialScore, initialComment, initialAnonymous]);
+  }
 
   const handleSubmit = () => {
     if (score < 1) return;

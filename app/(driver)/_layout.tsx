@@ -8,9 +8,8 @@ import {
   DrawerContentScrollView,
   useDrawerProgress,
   useDrawerStatus,
-} from "expo-router/drawer";
+ Drawer } from "expo-router/drawer";
 import { Redirect, router } from "expo-router";
-import { Drawer } from "expo-router/drawer";
 import { Image as ExpoImage } from "expo-image";
 import React from "react";
 import { useTranslation } from "react-i18next";

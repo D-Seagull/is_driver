@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useIsFocused } from 'expo-router';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useIsFocused , router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fullName } from "@/lib/format";
@@ -40,9 +39,11 @@ export default function ChatScreen() {
   // returning from a group chat re-opens the Groups tab).
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(tabParam === 'groups' ? 'groups' : 'chat');
-  useEffect(() => {
+  const [syncedTabParam, setSyncedTabParam] = useState(tabParam);
+  if (tabParam !== syncedTabParam) {
+    setSyncedTabParam(tabParam);
     if (tabParam === 'groups' || tabParam === 'chat') setTab(tabParam);
-  }, [tabParam]);
+  }
 
   // Unread badges next to the tabs. DM count stays live via the drawer's
   // socket sync; group count refreshes on focus + after reading a group.

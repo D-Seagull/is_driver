@@ -42,10 +42,12 @@ export function ChatAvatar({
   const [attempt, setAttempt] = useState(0);
 
   // Reset the failure state whenever the URL changes (new user / new photo).
-  useEffect(() => {
+  const [shownUrl, setShownUrl] = useState(avatarUrl);
+  if (avatarUrl !== shownUrl) {
+    setShownUrl(avatarUrl);
     setFailed(false);
     setAttempt(0);
-  }, [avatarUrl]);
+  }
 
   // A failed load is usually a network blip, so retry with a growing pause
   // (initials show meanwhile) instead of dropping the photo for good on one

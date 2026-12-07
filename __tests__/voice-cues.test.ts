@@ -1,49 +1,85 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { playVoiceStartCue, playVoiceStopCue, VOICE_CUE_MS } from '@/lib/voice-cues';
+import {
+  playVoiceStartCue,
+  playVoiceStopCue,
+  VOICE_CUE_MAX_MS,
+  VOICE_CUE_TAIL_MS,
+} from '@/lib/voice-cues';
 
-const seekTo = jest.fn<() => Promise<void>>(() => Promise.resolve());
+type Status = { didJustFinish: boolean };
+let onStatus: ((s: Status) => void) | null = null;
+const remove = jest.fn();
+const seekTo = jest.fn<(seconds: number) => Promise<void>>(() => Promise.resolve());
 const play = jest.fn();
-const createAudioPlayer = jest.fn((_asset?: unknown) => ({ seekTo, play }));
+const addListener = jest.fn((_event: string, cb: (s: Status) => void) => {
+  onStatus = cb;
+  return { remove };
+});
+const createAudioPlayer = jest.fn((_asset?: unknown) => ({ seekTo, play, addListener }));
 
 jest.mock('expo-audio', () => ({
   createAudioPlayer: (a: unknown) => mockCreate(a),
 }));
 const mockCreate = (a: unknown) => createAudioPlayer(a);
 
+const tick = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
+
 describe('voice cues', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     seekTo.mockClear();
     play.mockClear();
+    remove.mockClear();
+    onStatus = null;
   });
   afterEach(() => {
     jest.useRealTimers();
   });
 
-  it('start cue plays and resolves only after the cue length', async () => {
+  it('start cue waits for the player to report the end, then a short tail', async () => {
     let done = false;
     const p = playVoiceStartCue().then(() => {
       done = true;
     });
-    await Promise.resolve();
-    await Promise.resolve();
+    await tick();
     expect(play).toHaveBeenCalledTimes(1);
-    jest.advanceTimersByTime(VOICE_CUE_MS - 1);
-    await Promise.resolve();
+    // A slow iOS start: well past the file's own length, still playing.
+    jest.advanceTimersByTime(500);
+    await tick();
+    expect(done).toBe(false);
+    onStatus?.({ didJustFinish: true });
+    jest.advanceTimersByTime(VOICE_CUE_TAIL_MS - 1);
+    await tick();
     expect(done).toBe(false);
     jest.advanceTimersByTime(1);
+    await p;
+    expect(done).toBe(true);
+    expect(remove).toHaveBeenCalled();
+  });
+
+  it('start cue gives up after the safety timeout when no end is reported', async () => {
+    let done = false;
+    const p = playVoiceStartCue().then(() => {
+      done = true;
+    });
+    await tick();
+    jest.advanceTimersByTime(VOICE_CUE_MAX_MS - 1);
+    await tick();
+    expect(done).toBe(false);
+    jest.advanceTimersByTime(1 + VOICE_CUE_TAIL_MS);
     await p;
     expect(done).toBe(true);
   });
 
   it('rewinds before every play and reuses one player per cue', async () => {
     playVoiceStopCue();
-    await Promise.resolve();
-    await Promise.resolve();
+    await tick();
     playVoiceStopCue();
-    await Promise.resolve();
-    await Promise.resolve();
+    await tick();
     expect(seekTo).toHaveBeenCalledWith(0);
     expect(play).toHaveBeenCalledTimes(2);
     // start + stop at most
@@ -54,9 +90,8 @@ describe('voice cues', () => {
     seekTo.mockRejectedValueOnce(new Error('boom'));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const p = playVoiceStartCue();
-    await Promise.resolve();
-    await Promise.resolve();
-    jest.advanceTimersByTime(VOICE_CUE_MS);
+    await tick();
+    jest.advanceTimersByTime(VOICE_CUE_TAIL_MS);
     await expect(p).resolves.toBeUndefined();
     warn.mockRestore();
   });

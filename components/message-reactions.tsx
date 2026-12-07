@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -224,13 +224,11 @@ export function MessageReactionsTrigger({
   // change in local state and clear it as soon as the props catch up.
   // `pending` = the emoji I'm about to have (null = I'm about to be empty).
   const [pending, setPending] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    // Reconcile: once the real reactions array reflects my pending choice,
-    // drop the override so future props win.
-    if (pending === undefined) return;
-    const real = myReaction?.emoji ?? null;
-    if (real === pending) setPending(undefined);
-  }, [pending, myReaction]);
+  // Reconcile (during render): once the real reactions array reflects my
+  // pending choice, drop the override so future props win.
+  if (pending !== undefined && (myReaction?.emoji ?? null) === pending) {
+    setPending(undefined);
+  }
 
   const effectiveEmoji =
     pending !== undefined ? pending : myReaction?.emoji ?? null;

@@ -1,4 +1,4 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
