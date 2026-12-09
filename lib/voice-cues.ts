@@ -9,10 +9,13 @@ import { VOICE_CUE_ASSETS } from './voice-cue-assets';
  * session, so the cue used to start halfway through. Plain bundled assets
  * (`require`), so they ship over the air.
  *
- * One preloaded player per cue, rewound with seekTo(0) before each play.
- * The audio mode is left alone on purpose: the start cue plays before the
- * recorder switches the iOS session to record mode (which reroutes sound),
- * the stop cue after it is switched back — so neither lands in the take.
+ * One preloaded player per cue: paused, rewound with seekTo(0), played. The
+ * pause matters on Android, where a player stays in "play" after it ends
+ * (same as the voice-message loop bug) — rewinding it then raced play().
+ * The recorder prepares the mic and switches the iOS session to record
+ * mode BEFORE the start cue (record mode still plays through the speaker),
+ * then records only once the cue has finished; the stop cue plays after
+ * the session is switched back — so neither lands in the take.
  */
 
 /**
@@ -24,7 +27,7 @@ import { VOICE_CUE_ASSETS } from './voice-cue-assets';
  */
 export const VOICE_CUE_MAX_MS = 1000;
 /** After the cue ends: let the last audio buffer drain before record mode. */
-export const VOICE_CUE_TAIL_MS = 60;
+export const VOICE_CUE_TAIL_MS = 20;
 
 type Cue = 'start' | 'stop';
 const players: Partial<Record<Cue, AudioPlayer>> = {};
@@ -46,6 +49,7 @@ async function play(cue: Cue) {
   try {
     const p = getPlayer(cue);
     if (!p) return;
+    p.pause();
     await p.seekTo(0);
     p.play();
   } catch (e) {
@@ -83,6 +87,11 @@ export function playVoiceStartCue(): Promise<void> {
       });
     } catch {
       // No events from this player: the fallback still ends the wait.
+    }
+    try {
+      p.pause();
+    } catch {
+      // nothing to pause
     }
     p.seekTo(0)
       .then(() => p.play())

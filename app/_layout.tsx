@@ -1,3 +1,6 @@
+// Must run before any library touches InteractionManager (removed in RN 0.88).
+import '@/lib/interaction-manager-shim';
+
 import {
   DarkTheme,
   DefaultTheme,
@@ -6,7 +9,7 @@ import {
 import { focusManager, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { AppState, AppStateStatus, LogBox } from 'react-native';
+import { AppState, AppStateStatus } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import 'react-native-reanimated';
@@ -21,11 +24,6 @@ import * as Updates from 'expo-updates';
 import { initSentry, loginStep, setSentryUser, wrapRoot } from '@/lib/sentry';
 import { useOtaUpdates } from '@/lib/updates';
 import { useAuthStore } from '@/store/auth';
-
-// SDK 57 (RN 0.86) deprecates InteractionManager; the warning comes from RN
-// internals / libraries, not our code, so there's nothing to refactor here —
-// silence it so LogBox stays useful. Remove once the upstream fix lands.
-LogBox.ignoreLogs(['InteractionManager has been deprecated']);
 
 // Before anything renders, so errors during startup are reported too.
 initSentry();

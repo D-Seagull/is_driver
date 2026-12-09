@@ -147,17 +147,25 @@ export function useVoiceRecorder(
       }
       // Let go while the permission dialog was up: nothing to record.
       if (!holding.current) return;
-      // Start cue first, while the mic is still closed so it is not recorded.
-      await playVoiceStartCue();
-      // Let go during the cue: nothing to record.
-      if (!holding.current) return;
-      // iOS: recording needs the session switched on; played back normally
-      // afterwards (see finish).
+      // Get the mic READY first, then the cue, then record at once. Preparing
+      // after the cue (switching the iOS session + prepareToRecord) took a few
+      // hundred ms on iPhone: people spoke on the "pip-pip" and lost their
+      // first word. Switching the session BEFORE the cue is safe — record
+      // mode plays through the speaker (expo-audio sets defaultToSpeaker);
+      // what chopped the cue was switching WHILE it played. The cue is not
+      // recorded: record() runs only after it has finished.
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       // eslint-disable-next-line import/namespace -- AudioModule is a native object, not an ES namespace
       const recorder = new AudioModule.AudioRecorder(createRecordingOptions(VOICE_OPTIONS));
       recorderRef.current = recorder;
       await recorder.prepareToRecordAsync();
+      await playVoiceStartCue();
+      // Let go before or during the cue: nothing to record.
+      if (!holding.current) {
+        releaseRecorder();
+        await setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
+        return;
+      }
       recorder.record();
       startedAt.current = Date.now();
       levels.current = [];

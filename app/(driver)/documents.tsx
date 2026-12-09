@@ -1,3 +1,4 @@
+import { DocThumb } from '@/components/doc-thumb';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation , Stack } from 'expo-router';
 import type { DrawerNavigationProp } from 'expo-router/drawer';
@@ -10,7 +11,6 @@ import { fullName } from "@/lib/format";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -37,7 +37,6 @@ import { useActiveTrip } from '@/hooks/use-trips';
 import { useDriverTruck } from '@/hooks/use-truck';
 import { DriverDocument, UploadFileLocal } from '@/lib/documents-api';
 import { compressPhotos, PICKER_QUALITY } from '@/lib/compress-photo';
-import { editPhotos } from '@/lib/photo-edit';
 import { formatDate } from '@/lib/format-date';
 import { useUser } from '@/store/auth';
 import { uploadErrorText } from '@/lib/upload-error';
@@ -139,9 +138,7 @@ export default function DocumentsScreen() {
         if (!perm.granted) return;
         const r = await ImagePicker.launchCameraAsync({ quality: PICKER_QUALITY });
         if (r.canceled) return;
-        const edited = await editPhotos(r.assets);
-        if (!edited) return;
-        files = await compressPhotos(edited);
+        files = await compressPhotos(r.assets);
       } else if (source === 'gallery') {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!perm.granted) return;
@@ -151,9 +148,7 @@ export default function DocumentsScreen() {
           quality: PICKER_QUALITY,
         });
         if (r.canceled) return;
-        const edited = await editPhotos(r.assets);
-        if (!edited) return;
-        files = await compressPhotos(edited);
+        files = await compressPhotos(r.assets);
       } else {
         const r = await DocumentPicker.getDocumentAsync({
           multiple: true,
@@ -590,7 +585,7 @@ function DocCard({
       ]}
     >
       {isPhoto ? (
-        <Image source={{ uri: doc.thumbUrl || doc.signedUrl }} style={styles.thumb} />
+        <DocThumb doc={doc} style={styles.thumb} />
       ) : (
         <View style={[styles.thumb, { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' }]}>
           <Ionicons name="document-text-outline" size={24} color={c.mutedForeground} />

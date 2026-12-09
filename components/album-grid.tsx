@@ -1,9 +1,13 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, type ImageSource } from 'expo-image';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { stableKey } from '@/lib/upload-outbox';
 
 export interface AlbumPhoto {
   id: string;
-  /** Preview when there is one, else the full photo. */
-  uri: string;
+  /** Preview when there is one, else the full photo — cached by document
+   *  id (components/doc-thumb), so it is fetched once. */
+  source: ImageSource;
 }
 
 // Tiles shown at most; the last one carries "+N" for the rest.
@@ -34,13 +38,22 @@ export function AlbumGrid({
 
   const tile = (p: AlbumPhoto, width: number, height: number, more = 0) => (
     <Pressable
-      key={p.id}
+      key={stableKey(p.id)}
       onPress={() => onOpen(p.id)}
       onLongPress={onLongPress}
       delayLongPress={350}
       style={{ width, height }}
     >
-      <Image source={{ uri: p.uri }} style={styles.img} />
+      <Image
+        source={p.source}
+        cachePolicy="memory-disk"
+        // Same key before and after an upload swaps in the stored photo
+        // (lib/upload-outbox) — a new key would blank the tile and redraw it.
+        recyclingKey={stableKey(p.id)}
+        contentFit="cover"
+        transition={0}
+        style={styles.img}
+      />
       {more > 0 && (
         <View style={styles.more}>
           <Text style={styles.moreText}>+{more}</Text>

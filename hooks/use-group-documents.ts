@@ -72,6 +72,7 @@ export function useUploadGroupDocs(groupId: string) {
       caption,
       durationMs,
       waveform,
+      onProgress,
     }: {
       files: { uri: string; name: string; type: string }[];
       replyToMessageId?: string | null;
@@ -79,6 +80,8 @@ export function useUploadGroupDocs(groupId: string) {
       caption?: string | null;
       durationMs?: number | null;
       waveform?: string | null;
+      /** 0–100 as the bytes go out. */
+      onProgress?: (percent: number) => void;
     }) => {
       const form = new FormData();
       form.append('groupId', groupId);
@@ -100,6 +103,11 @@ export function useUploadGroupDocs(groupId: string) {
         form,
         {
           headers: { 'Content-Type': 'multipart/form-data' },
+          // Albums on a slow mobile connection take longer than a minute.
+          timeout: 5 * 60_000,
+          onUploadProgress: (e) => {
+            if (e.total) onProgress?.(Math.round((e.loaded / e.total) * 100));
+          },
         },
       );
       return res.data as GroupDocumentFull[];

@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
@@ -49,6 +50,9 @@ export function StatusPicker({
   const triggerRef = useRef<ComponentRef<typeof Pressable>>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
+  // The menu's Modal draws edge-to-edge on Android (RN 0.88): keep it above
+  // the nav bar, not just above the screen's bottom edge.
+  const insets = useSafeAreaInsets();
 
   const openMenu = () => {
     triggerRef.current?.measureInWindow((x, y, width, height) => {
@@ -66,7 +70,8 @@ export function StatusPicker({
   if (anchor) {
     const desiredWidth = Math.max(anchor.width, menuMinWidth);
     const estimatedHeight = TRIP_STATUSES.length * 44 + 16;
-    const fitsBelow = anchor.y + anchor.height + estimatedHeight + 16 < screenH;
+    const fitsBelow =
+      anchor.y + anchor.height + estimatedHeight + 16 < screenH - insets.bottom;
     const top = fitsBelow
       ? anchor.y + anchor.height + 4
       : Math.max(8, anchor.y - estimatedHeight - 4);

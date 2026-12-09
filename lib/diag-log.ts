@@ -37,6 +37,20 @@ function scheduleSave() {
   }, SAVE_DELAY_MS);
 }
 
+/**
+ * Writes the log out now. A background push task may be the only JS that
+ * runs (locked phone, app closed): Android can stop it before the 2 s
+ * save timer fires, losing exactly the lines a push bug report needs.
+ */
+export async function flushDiagLog(): Promise<void> {
+  await loaded;
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  await AsyncStorage.setItem(KEY, JSON.stringify(lines)).catch(() => {});
+}
+
 export function diagLog(...args: unknown[]) {
   const text = args
     .map((a) => (typeof a === 'string' ? a : JSON.stringify(a)))
