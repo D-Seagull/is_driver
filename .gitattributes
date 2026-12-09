@@ -1,0 +1,2 @@
+# patch-package fails on CRLF patches: keep them LF on every checkout.
+patches/*.patch text eol=lf
