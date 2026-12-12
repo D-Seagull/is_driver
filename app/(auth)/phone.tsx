@@ -30,9 +30,10 @@ export default function PhoneScreen() {
   const canSubmit = phone.replace(/\D/g, "").length >= 9 && !submitting;
 
   const onSubmit = async () => {
-    // Spaces / dashes as typed ("+48 500 000 000" is our own placeholder)
-    // are not part of the number.
-    const clean = phone.replace(/[^\d+]/g, "");
+    // Spaces / dashes are not part of the number, and a full "+48…" pasted
+    // after the prefilled "+48" gives "+48+48…" — keep from the last "+".
+    const digitsAndPlus = phone.replace(/[^\d+]/g, "");
+    const clean = digitsAndPlus.slice(Math.max(0, digitsAndPlus.lastIndexOf("+")));
     setError(null);
     setSubmitting(true);
     try {
