@@ -69,7 +69,7 @@
           }
         ]
       },
-      "buildNumber": "2"
+      "buildNumber": "3"
     },
     "android": {
       "package": "com.isfleet.isdriver",

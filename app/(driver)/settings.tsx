@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { apiErrorMessage } from '@/lib/api-error';
 import { Colors, Radius, Spacing, ThemeColors } from '@/constants/theme';
 import { bottomBarPadding } from '@/lib/insets';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -229,13 +230,8 @@ export default function DriverSettingsScreen() {
             } catch (e: any) {
               // The server refuses on one business rule (last admin standing) —
               // show its message rather than a generic failure.
-              const msg =
-                e?.response?.data?.message ??
-                t('settings.deleteAccountConfirm.error');
-              Alert.alert(
-                t('settings.deleteAccountConfirm.error'),
-                Array.isArray(msg) ? msg[0] : String(msg),
-              );
+              const fallback = t('settings.deleteAccountConfirm.error');
+              Alert.alert(fallback, apiErrorMessage(e, fallback, t));
               setDeletingAccount(false);
             }
           },

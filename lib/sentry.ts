@@ -40,7 +40,7 @@ export const wrapRoot = Sentry.wrap;
 
 /**
  * Sign-in trail for Sentry: each step leaves a breadcrumb (so a later crash
- * shows how the user got there) and a failed step is reported as a warning.
+ * shows how the user got there); a failed step is a warning breadcrumb.
  *
  * Privacy: never the phone number or the code — only the step, the HTTP
  * status and the axios error code (e.g. ERR_NETWORK).
@@ -58,17 +58,17 @@ export function loginFailed(step: LoginStep, err: unknown) {
   // could be a server message, so only its presence is recorded.
   const reason =
     e?.code ?? (e?.message && /^[A-Z_]+$/.test(e.message) ? e.message : status ? 'http' : 'unknown');
+  // Breadcrumb only. The captureMessage that used to follow was the last
+  // thing before iOS killed the app on a failed sign-in (WatchdogTermination,
+  // last native call RNSentry.fetchNativeRelease, whose module runs on the
+  // main queue) — App Store rejection 2026-12-12. A wrong number or code is
+  // an everyday event, not worth a report; the crumb still rides along with
+  // any real error.
   Sentry.addBreadcrumb({
     category: 'auth',
     message: `${step}: failed`,
     level: 'warning',
     data: { status: status ?? 'none', reason },
-  });
-  Sentry.captureMessage(`Login ${step} failed`, {
-    level: 'warning',
-    tags: { auth_step: step, http_status: String(status ?? 'none'), reason },
-    // One issue per step + status, not one per message text.
-    fingerprint: ['login-failed', step, String(status ?? 'none'), reason],
   });
 }
 

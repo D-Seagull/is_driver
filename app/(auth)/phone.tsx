@@ -14,7 +14,9 @@ import {
 
 import { Colors, Radius, Spacing } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { apiErrorMessage } from "@/lib/api-error";
 import { LOGIN_METHODS } from "@/lib/config";
+import { cleanPhoneInput, isValidPhone } from "@/lib/phone-input";
 import { useAuthStore } from "@/store/auth";
 
 export default function PhoneScreen() {
@@ -30,15 +32,23 @@ export default function PhoneScreen() {
   const canSubmit = phone.replace(/\D/g, "").length >= 9 && !submitting;
 
   const onSubmit = async () => {
+    if (submitting) return;
+    const clean = cleanPhoneInput(phone);
+    // Checked here first: a number the server would refuse never leaves the
+    // phone, the driver just gets the hint under the field.
+    if (!isValidPhone(clean)) {
+      setError(t("auth.errors.phoneFormat"));
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
       // SMS switched off in this build: no code goes out yet — the code
       // screen lets the driver pick a method right away.
-      if (LOGIN_METHODS.sms) await requestOtp(phone.trim());
+      if (LOGIN_METHODS.sms) await requestOtp(clean);
       router.push({
         pathname: "/(auth)/otp",
-        params: { phone: phone.trim(), sms: LOGIN_METHODS.sms ? "1" : "0" },
+        params: { phone: clean, sms: LOGIN_METHODS.sms ? "1" : "0" },
       });
     } catch (e) {
       // Surface the real cause so the user can act: bad URL, server down, 400, etc.
@@ -48,15 +58,18 @@ export default function PhoneScreen() {
           // one the manager made) — it's still valid, go type it in.
           router.push({
             pathname: "/(auth)/otp",
-            params: { phone: phone.trim() },
+            params: { phone: clean },
           });
         } else if (e.response) {
-          const data = e.response.data as { message?: string | string[] };
-          const msg = Array.isArray(data?.message)
-            ? data.message[0]
-            : data?.message;
+          // Always a string: the server's message can be nested
+          // ({ message: { message: [...] } }) — rendering that object
+          // crashed the app on iOS.
           setError(
-            msg ?? t("auth.errors.server", { status: e.response.status }),
+            apiErrorMessage(
+              e,
+              t("auth.errors.server", { status: e.response.status }),
+              t,
+            ),
           );
         } else if (e.request) {
           setError(t("auth.errors.cannotReach"));
@@ -86,11 +99,15 @@ export default function PhoneScreen() {
       </Text>
       <TextInput
         value={phone}
-        onChangeText={setPhone}
-        placeholder="+48 500 000 000"
+        // Typed or pasted: kept to digits and one leading "+" (a number
+        // pasted over the prefilled "+48" doesn't become "+48+48…").
+        onChangeText={(text) => {
+          setPhone(cleanPhoneInput(text));
+          if (error) setError(null);
+        }}
+        placeholder="+48500000000"
         placeholderTextColor={c.mutedForeground}
         keyboardType="phone-pad"
-        editable={!submitting}
         style={[
           styles.input,
           {

@@ -145,7 +145,8 @@
       "cannotReach": "Nepavyksta prisijungti. Patikrinkite ryšį ir bandykite dar kartą po akimirkos.",
       "sendFailed": "Nepavyko išsiųsti kodo.",
       "invalidCode": "Neteisingas kodas.",
-      "driverOnly": "Ši programa skirta tik vairuotojams. Prisijunkite vairuotojo paskyra."
+      "driverOnly": "Ši programa skirta tik vairuotojams. Prisijunkite vairuotojo paskyra.",
+      "phoneFormat": "Patikrinkite telefono numerį ir šalies kodą, pvz. +48 500 000 000."
     }
   },
   "alarm": {
