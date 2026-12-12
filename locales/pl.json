@@ -145,7 +145,8 @@
       "cannotReach": "Nie można się połączyć. Sprawdź połączenie i spróbuj ponownie za chwilę.",
       "sendFailed": "Nie udało się wysłać kodu.",
       "invalidCode": "Nieprawidłowy kod.",
-      "driverOnly": "Ta aplikacja jest tylko dla kierowców. Zaloguj się na konto kierowcy."
+      "driverOnly": "Ta aplikacja jest tylko dla kierowców. Zaloguj się na konto kierowcy.",
+      "phoneFormat": "Sprawdź numer telefonu i kod kraju, np. +48 500 000 000."
     }
   },
   "alarm": {

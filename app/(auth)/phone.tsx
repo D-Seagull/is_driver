@@ -30,15 +30,18 @@ export default function PhoneScreen() {
   const canSubmit = phone.replace(/\D/g, "").length >= 9 && !submitting;
 
   const onSubmit = async () => {
+    // Spaces / dashes as typed ("+48 500 000 000" is our own placeholder)
+    // are not part of the number.
+    const clean = phone.replace(/[^\d+]/g, "");
     setError(null);
     setSubmitting(true);
     try {
       // SMS switched off in this build: no code goes out yet — the code
       // screen lets the driver pick a method right away.
-      if (LOGIN_METHODS.sms) await requestOtp(phone.trim());
+      if (LOGIN_METHODS.sms) await requestOtp(clean);
       router.push({
         pathname: "/(auth)/otp",
-        params: { phone: phone.trim(), sms: LOGIN_METHODS.sms ? "1" : "0" },
+        params: { phone: clean, sms: LOGIN_METHODS.sms ? "1" : "0" },
       });
     } catch (e) {
       // Surface the real cause so the user can act: bad URL, server down, 400, etc.
@@ -48,15 +51,22 @@ export default function PhoneScreen() {
           // one the manager made) — it's still valid, go type it in.
           router.push({
             pathname: "/(auth)/otp",
-            params: { phone: phone.trim() },
+            params: { phone: clean },
           });
         } else if (e.response) {
           const data = e.response.data as { message?: string | string[] };
           const msg = Array.isArray(data?.message)
             ? data.message[0]
             : data?.message;
+          const fallback = t("auth.errors.server", {
+            status: e.response.status,
+          });
+          // Backend messages are i18n keys ("errors.phoneFormat") — never
+          // show a raw key.
           setError(
-            msg ?? t("auth.errors.server", { status: e.response.status }),
+            msg?.startsWith("errors.")
+              ? t(`auth.${msg}`, { defaultValue: fallback })
+              : (msg ?? fallback),
           );
         } else if (e.request) {
           setError(t("auth.errors.cannotReach"));
