@@ -15,6 +15,7 @@ import {
 import { Colors, Radius, Spacing } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { LOGIN_METHODS } from "@/lib/config";
+import { cleanPhoneInput, isValidPhone } from "@/lib/phone-input";
 import { useAuthStore } from "@/store/auth";
 
 export default function PhoneScreen() {
@@ -30,10 +31,14 @@ export default function PhoneScreen() {
   const canSubmit = phone.replace(/\D/g, "").length >= 9 && !submitting;
 
   const onSubmit = async () => {
-    // Spaces / dashes are not part of the number, and a full "+48…" pasted
-    // after the prefilled "+48" gives "+48+48…" — keep from the last "+".
-    const digitsAndPlus = phone.replace(/[^\d+]/g, "");
-    const clean = digitsAndPlus.slice(Math.max(0, digitsAndPlus.lastIndexOf("+")));
+    if (submitting) return;
+    const clean = cleanPhoneInput(phone);
+    // Checked here first: a number the server would refuse never leaves the
+    // phone, the driver just gets the hint under the field.
+    if (!isValidPhone(clean)) {
+      setError(t("auth.errors.phoneFormat"));
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
@@ -97,11 +102,15 @@ export default function PhoneScreen() {
       </Text>
       <TextInput
         value={phone}
-        onChangeText={setPhone}
-        placeholder="+48 500 000 000"
+        // Typed or pasted: kept to digits and one leading "+" (a number
+        // pasted over the prefilled "+48" doesn't become "+48+48…").
+        onChangeText={(text) => {
+          setPhone(cleanPhoneInput(text));
+          if (error) setError(null);
+        }}
+        placeholder="+48500000000"
         placeholderTextColor={c.mutedForeground}
         keyboardType="phone-pad"
-        editable={!submitting}
         style={[
           styles.input,
           {
