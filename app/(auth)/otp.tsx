@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 
+import { apiErrorMessage } from "@/lib/api-error";
 import { OtpFallback } from "@/components/otp-fallback";
 import { Colors, Radius, Spacing } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -50,13 +51,11 @@ export default function OtpScreen() {
       const target = user?.currentTruck ? "/(driver)/trip" : "/(driver)/chat";
       router.replace(target);
     } catch (e) {
-      const msg =
+      setError(
         e instanceof Error && e.message === "DRIVER_ONLY"
           ? t("auth.errors.driverOnly")
-          : e instanceof Error
-            ? e.message
-            : t("auth.errors.invalidCode");
-      setError(msg);
+          : apiErrorMessage(e, t("auth.errors.invalidCode"), t),
+      );
     } finally {
       setSubmitting(false);
     }

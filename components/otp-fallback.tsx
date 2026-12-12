@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { isAxiosError } from "axios";
+import { apiErrorMessage } from "@/lib/api-error";
 import { useEffect, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -77,11 +77,7 @@ export function OtpFallback({
       await requestVia(phone, channel);
       setSent(channel);
     } catch (e) {
-      const data = isAxiosError(e)
-        ? (e.response?.data as { message?: string | string[] } | undefined)
-        : undefined;
-      const msg = Array.isArray(data?.message) ? data.message[0] : data?.message;
-      setError(msg ?? t("auth.otp.fallback.failed"));
+      setError(apiErrorMessage(e, t("auth.otp.fallback.failed"), t));
     } finally {
       setSending(null);
     }

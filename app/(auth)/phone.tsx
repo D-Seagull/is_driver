@@ -14,6 +14,7 @@ import {
 
 import { Colors, Radius, Spacing } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { apiErrorMessage } from "@/lib/api-error";
 import { LOGIN_METHODS } from "@/lib/config";
 import { cleanPhoneInput, isValidPhone } from "@/lib/phone-input";
 import { useAuthStore } from "@/store/auth";
@@ -60,19 +61,15 @@ export default function PhoneScreen() {
             params: { phone: clean },
           });
         } else if (e.response) {
-          const data = e.response.data as { message?: string | string[] };
-          const msg = Array.isArray(data?.message)
-            ? data.message[0]
-            : data?.message;
-          const fallback = t("auth.errors.server", {
-            status: e.response.status,
-          });
-          // Backend messages are i18n keys ("errors.phoneFormat") — never
-          // show a raw key.
+          // Always a string: the server's message can be nested
+          // ({ message: { message: [...] } }) — rendering that object
+          // crashed the app on iOS.
           setError(
-            msg?.startsWith("errors.")
-              ? t(`auth.${msg}`, { defaultValue: fallback })
-              : (msg ?? fallback),
+            apiErrorMessage(
+              e,
+              t("auth.errors.server", { status: e.response.status }),
+              t,
+            ),
           );
         } else if (e.request) {
           setError(t("auth.errors.cannotReach"));
