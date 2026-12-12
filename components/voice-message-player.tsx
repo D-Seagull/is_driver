@@ -16,6 +16,7 @@ import {
   placeholderWaveform,
   resampleBars,
 } from '@/lib/waveform';
+import { rewindAfterFinish } from '@/lib/voice-playback';
 
 // One voice message at a time: the one playing is paused when another starts.
 let pauseCurrent: (() => void) | null = null;
@@ -75,9 +76,10 @@ function LivePlayer({ uri, durationMs, waveform, isOwn, compact }: Props) {
     };
   }, [player]);
 
-  // Played to the end → back to the start, ready to play again.
+  // Played to the end → paused and back to the start (see rewindAfterFinish:
+  // a bare seekTo(0) looped the message on Android).
   useEffect(() => {
-    if (status.didJustFinish) void player.seekTo(0);
+    if (status.didJustFinish) rewindAfterFinish(player);
   }, [status.didJustFinish, player]);
 
   const totalMs =

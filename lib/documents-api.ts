@@ -68,7 +68,12 @@ export interface UploadFileLocal {
 export async function uploadDocuments(
   tripId: string,
   files: UploadFileLocal[],
-  opts: { durationMs?: number | null; waveform?: string | null } = {},
+  opts: {
+    durationMs?: number | null;
+    waveform?: string | null;
+    /** 0–100 as the bytes go out. */
+    onProgress?: (percent: number) => void;
+  } = {},
 ): Promise<DriverDocument[]> {
   const fd = new FormData();
   fd.append('tripId', tripId);
@@ -85,7 +90,11 @@ export async function uploadDocuments(
   }
   const { data } = await api.post<DriverDocument[]>('/documents/upload-many', fd, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 60_000,
+    onUploadProgress: (e) => {
+      if (e.total) opts.onProgress?.(Math.round((e.loaded / e.total) * 100));
+    },
+    // Albums on a slow mobile connection take longer than a minute.
+    timeout: 5 * 60_000,
   });
   return data;
 }

@@ -1,3 +1,4 @@
+import { DocThumb, docThumbSource } from '@/components/doc-thumb';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useIsFocused , router, useLocalSearchParams } from 'expo-router';
 import { diagLog } from '@/lib/diag-log';
@@ -12,7 +13,6 @@ import {
   BackHandler,
   // eslint-disable-next-line no-restricted-imports -- inverted chat timeline — the composer owns the bottom inset
   FlatList,
-  Image,
   Keyboard,
   Modal,
   Pressable,
@@ -21,7 +21,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import EmojiPicker from 'rn-emoji-keyboard';
+import { EmojiPickerSheet } from '@/components/emoji-picker-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Stable KeyboardAvoidingView for new arch + edge-to-edge (RN's built-in one
 // lets the input jump). Requires <KeyboardProvider> in app/_layout.tsx.
@@ -81,8 +81,17 @@ import { systemMessageText } from '@/lib/system-message';
 import { revealInList, retryScrollToIndex } from '@/lib/reveal-in-list';
 import { useFocusMessage } from '@/hooks/use-focus-message';
 import { albumSizes, groupAlbums } from '@/lib/albums';
-import { compressPhotos, PICKER_QUALITY } from '@/lib/compress-photo';
-import { editPhotos } from '@/lib/photo-edit';
+import { compressPhotos, pickedPhotos, PICKER_QUALITY } from '@/lib/compress-photo';
+import { UploadOverlay } from '@/components/upload-overlay';
+import {
+  addToDocList,
+  isPendingDoc,
+  type LocalFile,
+  sendFiles,
+  stableKey,
+  useMergedUploads,
+} from '@/lib/upload-outbox';
+import { useQueryClient } from '@tanstack/react-query';
 import { AlbumGrid } from '@/components/album-grid';
 import { EDIT_WINDOW_MS } from '@/lib/constants';
 import { fullName } from '@/lib/format';
@@ -143,6 +152,10 @@ export default function GroupChatScreen() {
   const { data: messages = [], isLoading } = useGroupMessages(groupId);
   const { loadOlder, loadingOlder, hasMore } = useLoadOlderGroupMessages(groupId);
   const { data: documents = [] } = useGroupDocuments(groupId);
+  // Stored files + the ones still on their way from this phone.
+  const uploadConversation = `group:${groupId}`;
+  const shownDocs = useMergedUploads(documents, uploadConversation, me?.id);
+  const queryClient = useQueryClient();
   // Every photo of this chat, oldest first (timeline order) — the gallery
   // flips through all of them, starting at the one tapped.
   const galleryPhotos = useMemo(
@@ -218,7 +231,7 @@ export default function GroupChatScreen() {
         data: m,
         ts: new Date(m.createdAt).getTime(),
       })),
-      ...groupAlbums(documents).map((g): TimelineItem => {
+      ...groupAlbums(shownDocs).map((g): TimelineItem => {
         const ts = new Date(g[0].createdAt).getTime();
         return g.length > 1
           ? { kind: 'album', data: g[0], docs: g, ts }
@@ -227,7 +240,7 @@ export default function GroupChatScreen() {
     ];
     // Newest first for the inverted list.
     return items.sort((a, b) => b.ts - a.ts);
-  }, [messages, documents]);
+  }, [messages, shownDocs]);
 
   // A quoted file that belongs to an album reads "Album · N files".
   const albumSize = useMemo(() => albumSizes(documents), [documents]);
@@ -292,21 +305,62 @@ export default function GroupChatScreen() {
   );
 
   // ─── Attach flow ───────────────────────────────────────────────────
+  // Files show in the chat at once and upload in the background
+  // (lib/upload-outbox); `prepare` (photo compression) runs inside the job.
+  const sendDocs = (input: {
+    files: LocalFile[];
+    prepare?: () => Promise<LocalFile[]>;
+    durationMs?: number | null;
+    waveform?: string | null;
+    replyToMessageId?: string | null;
+    replyToDocumentId?: string | null;
+  }) => {
+    if (!me || !groupId) return;
+    const gid = groupId;
+    const reply = {
+      replyToMessageId: input.replyToMessageId ?? null,
+      replyToDocumentId: input.replyToDocumentId ?? null,
+    };
+    sendFiles<GroupDocumentFull>({
+      conversation: uploadConversation,
+      files: input.files,
+      prepare: input.prepare,
+      meId: me.id,
+      serverDocs: documents,
+      durationMs: input.durationMs,
+      waveform: input.waveform,
+      extra: {
+        groupId: gid,
+        fileUrl: '',
+        publicId: null,
+        uploader: { id: me.id, firstName: me.firstName, lastName: me.lastName ?? null, role: me.role },
+        ...reply,
+      },
+      upload: (files, onProgress) =>
+        uploadDocs.mutateAsync({
+          files: files.map((f) => ({ uri: f.uri, name: f.name, type: f.mimeType })),
+          durationMs: input.durationMs,
+          waveform: input.waveform,
+          ...reply,
+          onProgress,
+        }),
+      onSent: (real) =>
+        queryClient.setQueryData<GroupDocumentFull[]>(['group-documents', gid], (old) =>
+          addToDocList(old, real),
+        ),
+      onError: (e) => Alert.alert(t('documents.uploadFailed'), uploadErrorText(e, t)),
+    });
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  };
+
   const pickAndUpload = async (source: 'camera' | 'gallery' | 'document') => {
-    let files: { uri: string; name: string; type: string }[] = [];
     try {
       if (source === 'camera') {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
         if (!perm.granted) return;
         const r = await ImagePicker.launchCameraAsync({ quality: PICKER_QUALITY });
         if (r.canceled) return;
-        const edited = await editPhotos(r.assets);
-        if (!edited) return;
-        files = (await compressPhotos(edited)).map((p) => ({
-          uri: p.uri,
-          name: p.name,
-          type: p.mimeType,
-        }));
+        sendDocs({ files: pickedPhotos(r.assets), prepare: () => compressPhotos(r.assets) });
       } else if (source === 'gallery') {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!perm.granted) return;
@@ -316,13 +370,7 @@ export default function GroupChatScreen() {
           quality: PICKER_QUALITY,
         });
         if (r.canceled) return;
-        const edited = await editPhotos(r.assets);
-        if (!edited) return;
-        files = (await compressPhotos(edited)).map((p) => ({
-          uri: p.uri,
-          name: p.name,
-          type: p.mimeType,
-        }));
+        sendDocs({ files: pickedPhotos(r.assets), prepare: () => compressPhotos(r.assets) });
       } else {
         const r = await DocumentPicker.getDocumentAsync({
           multiple: true,
@@ -330,14 +378,14 @@ export default function GroupChatScreen() {
           type: '*/*',
         });
         if (r.canceled) return;
-        files = r.assets.map((a) => ({
-          uri: a.uri,
-          name: readableFileName(a.name),
-          type: a.mimeType ?? 'application/octet-stream',
-        }));
+        sendDocs({
+          files: r.assets.map((a) => ({
+            uri: a.uri,
+            name: readableFileName(a.name),
+            mimeType: a.mimeType ?? 'application/octet-stream',
+          })),
+        });
       }
-      if (files.length === 0) return;
-      await uploadDocs.mutateAsync({ files });
     } catch (e) {
       Alert.alert(t('documents.uploadFailed'), uploadErrorText(e, t));
     }
@@ -354,28 +402,19 @@ export default function GroupChatScreen() {
 
   // Voice message: recorded in the composer, sent at once as its own bubble
   // (an active reply target travels with it).
-  const sendVoice = async (
-    file: VoiceFile,
-    durationMs: number,
-    waveform: string | null,
-  ) => {
+  const sendVoice = (file: VoiceFile, durationMs: number, waveform: string | null) => {
     const reply = replyingTo;
     setReplyingTo(null);
-    try {
-      await uploadDocs.mutateAsync({
-        files: [{ uri: file.uri, name: file.name, type: file.mimeType }],
-        durationMs,
-        waveform,
-        replyToMessageId: reply?.targetType === 'msg' ? reply.id : null,
-        replyToDocumentId: reply?.targetType === 'doc' ? reply.id : null,
-      });
-      listRef.current?.scrollToOffset({ offset: 0, animated: true });
-    } catch (e) {
-      Alert.alert(t('documents.uploadFailed'), uploadErrorText(e, t));
-    }
+    sendDocs({
+      files: [{ uri: file.uri, name: file.name, mimeType: file.mimeType }],
+      durationMs,
+      waveform,
+      replyToMessageId: reply?.targetType === 'msg' ? reply.id : null,
+      replyToDocumentId: reply?.targetType === 'doc' ? reply.id : null,
+    });
   };
   const voice = useVoiceRecorder(
-    (file, durationMs, waveform) => void sendVoice(file, durationMs, waveform),
+    (file, durationMs, waveform) => sendVoice(file, durationMs, waveform),
   );
 
   const openDoc = useCallback(
@@ -504,7 +543,8 @@ export default function GroupChatScreen() {
         <FlatList
           ref={listRef}
           data={data}
-          keyExtractor={(it) => `${it.kind}:${it.data.id}`}
+          // stableKey: a sent file keeps its key when swapped for the stored one.
+          keyExtractor={(it) => `${it.kind}:${stableKey(it.data.id)}`}
           initialNumToRender={12}
           maxToRenderPerBatch={10}
           windowSize={11}
@@ -647,26 +687,20 @@ export default function GroupChatScreen() {
             <>
               <Pressable
                 onPress={showAttachSheet}
-                disabled={uploadDocs.isPending}
                 hitSlop={6}
                 style={({ pressed }) => [
                   styles.attachBtn,
-                  { opacity: pressed || uploadDocs.isPending ? 0.5 : 1 },
+                  { opacity: pressed ? 0.5 : 1 },
                 ]}
               >
-                {uploadDocs.isPending ? (
-                  <ActivityIndicator size="small" color={c.mutedForeground} />
-                ) : (
-                  <Ionicons name="attach" size={24} color={c.mutedForeground} />
-                )}
+                <Ionicons name="attach" size={24} color={c.mutedForeground} />
               </Pressable>
               <Pressable
                 onPress={() => void pickAndUpload('camera')}
-                disabled={uploadDocs.isPending}
                 hitSlop={6}
                 style={({ pressed }) => [
                   styles.attachBtn,
-                  { opacity: pressed || uploadDocs.isPending ? 0.5 : 1 },
+                  { opacity: pressed ? 0.5 : 1 },
                 ]}
               >
                 <Ionicons name="camera-outline" size={24} color={c.mutedForeground} />
@@ -712,7 +746,6 @@ export default function GroupChatScreen() {
             onHoldStart={() => void voice.startHold()}
             onHoldEnd={voice.endHold}
             recording={voice.recording}
-            disabled={uploadDocs.isPending}
           />
         ) : (
         <Pressable
@@ -736,7 +769,7 @@ export default function GroupChatScreen() {
         </View>
       )}
 
-      <EmojiPicker
+      <EmojiPickerSheet
         open={emojiOpen}
         onClose={() => setEmojiOpen(false)}
         onEmojiSelected={(e) => setText((prev) => prev + e.emoji)}
@@ -960,7 +993,7 @@ function DocsFolderModal({
                 ]}
               >
                 {item.fileType === 'PHOTO' ? (
-                  <Image source={{ uri: item.thumbUrl || item.signedUrl }} style={styles.docRowThumb} />
+                  <DocThumb doc={item} style={styles.docRowThumb} />
                 ) : (
                   <View
                     style={[
@@ -1239,7 +1272,9 @@ const AlbumBubble = memo(function AlbumBubble({
   const caption = lead.caption?.trim();
   const time = formatTime(lead.createdAt, { hour: '2-digit', minute: '2-digit' });
   const fg = isOwn ? c.primaryForeground : c.foreground;
-  const press = () => onLongPress(lead);
+  // Still on its way from this phone (lib/upload-outbox): no actions yet.
+  const pending = isPendingDoc(lead);
+  const press = pending ? () => {} : () => onLongPress(lead);
   const senderName = fullName(lead.uploader) || lead.uploader?.role || t('nav.driverFallback');
 
   if (live.length === 0) {
@@ -1254,7 +1289,7 @@ const AlbumBubble = memo(function AlbumBubble({
     );
   }
 
-  const sidekick = (
+  const sidekick = pending ? null : (
     <MessageReactionsCluster
       type="GROUP_DOC"
       targetId={lead.id}
@@ -1281,8 +1316,9 @@ const AlbumBubble = memo(function AlbumBubble({
           ]}
         >
           <AlbumGrid
-            photos={photos.map((p) => ({ id: p.id, uri: p.thumbUrl || p.signedUrl }))}
+            photos={photos.map((p) => ({ id: p.id, source: docThumbSource(p) }))}
             onOpen={(id) => {
+              if (pending) return;
               const p = photos.find((x) => x.id === id);
               if (p) onOpen(p);
             }}
@@ -1291,7 +1327,7 @@ const AlbumBubble = memo(function AlbumBubble({
           {files.map((d) => (
             <Pressable
               key={d.id}
-              onPress={() => onOpen(d)}
+              onPress={pending ? undefined : () => onOpen(d)}
               onLongPress={press}
               delayLongPress={400}
               style={styles.docFileRow}
@@ -1307,6 +1343,7 @@ const AlbumBubble = memo(function AlbumBubble({
               <LinkedText style={[styles.albumCaption, { color: fg }]} text={caption} onPrimary={isOwn} onLongPress={press} />
             </Pressable>
           )}
+          <UploadOverlay doc={lead} />
         </View>
         {!isOwn && sidekick}
       </View>
@@ -1345,11 +1382,13 @@ const DocBubble = memo(function DocBubble({
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
   const isDeleted = !!doc.deletedAt;
+  // Still on its way from this phone (lib/upload-outbox): no actions yet.
+  const pending = isPendingDoc(doc);
   const isPhoto = doc.fileType === 'PHOTO';
   const isAudio = doc.fileType === 'AUDIO';
   const time = formatTime(doc.createdAt, { hour: '2-digit', minute: '2-digit' });
   const senderName = fullName(doc.uploader) || doc.uploader?.role || t('nav.driverFallback');
-  const sidekick = isDeleted ? null : (
+  const sidekick = isDeleted || pending ? null : (
     <MessageReactionsCluster
       type="GROUP_DOC"
       targetId={doc.id}
@@ -1381,8 +1420,8 @@ const DocBubble = memo(function DocBubble({
       <View style={[styles.reactRow, styles.reactRowDoc]}>
       {isOwn && sidekick}
       <Pressable
-        onPress={isAudio ? undefined : () => onOpen(doc)}
-        onLongPress={() => onLongPress(doc)}
+        onPress={isAudio || pending ? undefined : () => onOpen(doc)}
+        onLongPress={pending ? undefined : () => onLongPress(doc)}
         delayLongPress={400}
         style={[
           styles.docBubble,
@@ -1398,7 +1437,7 @@ const DocBubble = memo(function DocBubble({
             isOwn={isOwn}
           />
         ) : isPhoto ? (
-          <Image source={{ uri: doc.thumbUrl || doc.signedUrl }} style={styles.docThumb} />
+          <DocThumb doc={doc} style={styles.docThumb} />
         ) : (
           <View style={styles.docFileRow}>
             <Ionicons
@@ -1424,6 +1463,7 @@ const DocBubble = memo(function DocBubble({
               { color: isOwn ? c.primaryForeground : c.foreground },
             ]} text={doc.caption} onPrimary={isOwn} onLongPress={() => onLongPress(doc)} />
         ) : null}
+        <UploadOverlay doc={doc} />
       </Pressable>
       {!isOwn && sidekick}
       </View>
@@ -1436,6 +1476,7 @@ const DocBubble = memo(function DocBubble({
       />
       <View style={[styles.meta, isOwn && styles.metaOwn]}>
         <Text style={[styles.metaText, { color: c.mutedForeground }]}>{time}</Text>
+        {isOwn && pending && <Ionicons name="time-outline" size={12} color={c.mutedForeground} />}
       </View>
     </View>
   );

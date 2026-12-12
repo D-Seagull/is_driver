@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { chatReadTag, chatTag, isPushForChat, trayChatTag } from '../lib/chat-ref';
+import { chatReadTag, chatTag, isPushForChat, trayChatTag, pushType } from '../lib/chat-ref';
 
 describe("isPushForChat", () => {
   it("matches a trip chat message by tripId", () => {
@@ -69,5 +69,31 @@ describe("chatReadTag", () => {
   it("is null for any other push", () => {
     expect(chatReadTag({ type: "DM_MESSAGE", userId: "u1" })).toBeNull();
     expect(chatReadTag(null)).toBeNull();
+  });
+});
+
+describe('pushType', () => {
+  it('reads plain notification data', () => {
+    expect(pushType({ type: 'ALARM', alarmId: 'a1' })).toBe('ALARM');
+  });
+
+  it('reads the Android background-task payload (JSON in dataString)', () => {
+    expect(pushType({ data: { dataString: JSON.stringify({ type: 'DM_MESSAGE' }) } })).toBe('DM_MESSAGE');
+  });
+
+  it('reads the iOS background payload (JSON in body)', () => {
+    expect(pushType({ data: { body: JSON.stringify({ type: 'TRIP_ASSIGNED' }) } })).toBe('TRIP_ASSIGNED');
+  });
+
+  it("prefers the push's own data over a wrapper's type", () => {
+    expect(pushType({ type: 'push', data: { dataString: JSON.stringify({ type: 'ALARM' }) } })).toBe('ALARM');
+    expect(
+      chatReadTag({ type: 'push', data: { dataString: JSON.stringify({ type: 'CHAT_READ', tag: 'dm:u1' }) } }),
+    ).toBe('dm:u1');
+  });
+
+  it('is null without a type', () => {
+    expect(pushType({ data: { dataString: 'not json' } })).toBeNull();
+    expect(pushType(undefined)).toBeNull();
   });
 });

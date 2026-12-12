@@ -1,0 +1,41 @@
+diff --git a/node_modules/react-native-zoom-toolkit/lib/module/components/gallery/GalleryGestureHandler.js b/node_modules/react-native-zoom-toolkit/lib/module/components/gallery/GalleryGestureHandler.js
+index 3bbf4a4..9887a5a 100644
+--- a/node_modules/react-native-zoom-toolkit/lib/module/components/gallery/GalleryGestureHandler.js
++++ b/node_modules/react-native-zoom-toolkit/lib/module/components/gallery/GalleryGestureHandler.js
+@@ -176,7 +176,12 @@ const GalleryGestureHandler = ({
+   useAnimatedReaction(() => ({
+     width: rootSize.width.value,
+     height: rootSize.height.value
+-  }), () => reset(0, 0, minScale, false), [rootSize]);
++  }), (current, previous) => {
++    // Only a real size change resets the zoom (upstream #133): this reaction
++    // re-runs on every re-render, and a pinch re-renders this component.
++    if (previous === null || previous.width === current.width && previous.height === current.height) return;
++    reset(0, 0, minScale, false);
++  }, [rootSize]);
+   const onGestureEndWrapper = () => {
+     overflow.value = 'hidden';
+     hideAdjacentItems.value = false;
+diff --git a/node_modules/react-native-zoom-toolkit/src/components/gallery/GalleryGestureHandler.tsx b/node_modules/react-native-zoom-toolkit/src/components/gallery/GalleryGestureHandler.tsx
+index cd4b7bd..e5eb623 100644
+--- a/node_modules/react-native-zoom-toolkit/src/components/gallery/GalleryGestureHandler.tsx
++++ b/node_modules/react-native-zoom-toolkit/src/components/gallery/GalleryGestureHandler.tsx
+@@ -249,7 +249,17 @@ const GalleryGestureHandler = ({
+       width: rootSize.width.value,
+       height: rootSize.height.value,
+     }),
+-    () => reset(0, 0, minScale, false),
++    (current, previous) => {
++      // Only a real size change resets the zoom (upstream #133): this reaction
++      // re-runs on every re-render, and a pinch re-renders this component.
++      if (
++        previous === null ||
++        (previous.width === current.width && previous.height === current.height)
++      ) {
++        return;
++      }
++      reset(0, 0, minScale, false);
++    },
+     [rootSize]
+   );
+ 

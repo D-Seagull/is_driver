@@ -82,6 +82,18 @@ export async function compressPhoto(asset: ImagePickerAsset): Promise<LocalUploa
   }
 }
 
+/**
+ * The picked photos as they are — what the chat shows at once while
+ * compressPhotos and the upload run in the background (lib/upload-outbox).
+ */
+export function pickedPhotos(assets: ImagePickerAsset[]): LocalUpload[] {
+  return assets.map((a, i) => ({
+    uri: a.uri,
+    name: a.fileName ?? `photo-${Date.now()}-${i}.jpg`,
+    mimeType: a.mimeType ?? 'image/jpeg',
+  }));
+}
+
 /** compressPhoto for every picked asset, a couple at a time (phone memory). */
 export async function compressPhotos(assets: ImagePickerAsset[]): Promise<LocalUpload[]> {
   const out: LocalUpload[] = [];

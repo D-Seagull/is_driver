@@ -65,10 +65,25 @@ export function trayChatTag(
  * task payload (Android: JSON in `data.dataString`; iOS: in `data.body`).
  */
 export function chatReadTag(payload: unknown): string | null {
-  const pick = (d: unknown): string | null => {
+  const d = findPushData(payload);
+  return d?.type === 'CHAT_READ' && typeof d.tag === 'string' ? d.tag : null;
+}
+
+/** The push's `type` (CHAT_MESSAGE, ALARM, …) from any payload shape chatReadTag reads. */
+export function pushType(payload: unknown): string | null {
+  const t = findPushData(payload)?.type;
+  return typeof t === 'string' ? t : null;
+}
+
+/**
+ * The object carrying the push's string `type`, looking through dataString /
+ * body / data. Nested push data wins over a wrapper's own `type` (an Expo
+ * wrapper may carry one of its own).
+ */
+function findPushData(payload: unknown): Record<string, unknown> | null {
+  const pick = (d: unknown): Record<string, unknown> | null => {
     if (!d || typeof d !== 'object') return null;
     const o = d as Record<string, unknown>;
-    if (o.type === 'CHAT_READ' && typeof o.tag === 'string') return o.tag;
     for (const k of ['dataString', 'body']) {
       const v = o[k];
       if (typeof v === 'string') {
@@ -83,8 +98,8 @@ export function chatReadTag(payload: unknown): string | null {
         if (r) return r;
       }
     }
-    return null;
+    return typeof o.type === 'string' ? o : null;
   };
   if (!payload || typeof payload !== 'object') return null;
-  return pick(payload) ?? pick((payload as Record<string, unknown>).data);
+  return pick((payload as Record<string, unknown>).data) ?? pick(payload);
 }

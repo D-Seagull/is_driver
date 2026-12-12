@@ -44,13 +44,15 @@ export function useUploadDocuments() {
       files,
       durationMs,
       waveform,
+      onProgress,
     }: {
       tripId: string;
       files: UploadFileLocal[];
       /** Voice message: its length in ms. */
       durationMs?: number | null;
       waveform?: string | null;
-    }) => uploadDocuments(tripId, files, { durationMs, waveform }),
+      onProgress?: (percent: number) => void;
+    }) => uploadDocuments(tripId, files, { durationMs, waveform, onProgress }),
     onSuccess: (_data, { tripId }) => {
       qc.invalidateQueries({ queryKey: documentKeys.trip(tripId) });
       qc.invalidateQueries({ queryKey: documentKeys.all });

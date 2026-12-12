@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { File, Paths } from 'expo-file-system';
-import { Image } from 'expo-image';
+import { Image, type ImageLoadEventData } from 'expo-image';
 import * as Sharing from 'expo-sharing';
-import { useCallback, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -16,21 +16,22 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-// FlatList from gesture-handler, not react-native: on Android a plain
-// ScrollView pager gets its touches cancelled by the photos' pinch / tap
-// handlers, so swiping did nothing there (iOS was fine). This one takes part
-// in gesture-handler's arbitration and swipes alongside them.
-import {
-  FlatList,
-  Gesture,
-  GestureDetector,
-  GestureHandlerRootView,
-} from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+// Pure JS on top of gesture-handler + reanimated (no native code of its own),
+// so it ships over the air.
+import { fitContainer, Gallery, type VerticalPullOptions } from 'react-native-zoom-toolkit';
 
+import { fullPhotoKey, thumbPhotoKey } from '@/components/doc-thumb';
 import { Spacing } from '@/constants/theme';
+import { localPreview } from '@/lib/upload-outbox';
 
 export interface GalleryPhoto {
   id: string;
@@ -65,20 +66,34 @@ function loadMediaLibrary(): MediaLibraryLegacy | null {
  * share both need a file on the device, not a URL.
  */
 async function toLocalFile(photo: GalleryPhoto): Promise<File> {
+  // Sent from this phone in this session: the very file is still here.
+  const sent = localPreview(photo.id);
+  if (sent) {
+    const file = new File(sent);
+    if (file.exists) return file;
+  }
   const name = (photo.fileName || `${photo.id}.jpg`).replace(/[\\/:*?"<>|]/g, '_');
   const file = new File(Paths.cache, `gallery-${photo.id}-${name}`);
   if (file.exists) return file;
   return File.downloadFileAsync(photo.uri, file);
 }
 
-const MAX_SCALE = 4;
-const DOUBLE_TAP_SCALE = 2.5;
+const MAX_SCALE = 6;
+/** Pull a photo this far (or flick it this fast) up / down to close. */
+const PULL_CLOSE_DISTANCE = 120;
+const PULL_CLOSE_VELOCITY = 900;
 
 /**
  * Full-screen photo gallery: every photo of a chat, opened at the one tapped.
- * Swipe sideways to flip; pinch or double-tap to zoom (towards the fingers);
- * drag a zoomed photo around — flipping pauses while zoomed. ✕ or Android
- * back closes. Visible while `startIndex` isn't null.
+ * Telegram-style, on react-native-zoom-toolkit's Gallery:
+ *  - swipe sideways to flip; at a zoomed photo's edge the swipe carries on to
+ *    the next one;
+ *  - pinch (towards the fingers) or double-tap to zoom, drag with momentum
+ *    while zoomed — bounds are the photo itself, not the screen, so a portrait
+ *    photo can't be dragged into its black bars;
+ *  - pull up / down to close (the backdrop fades as you pull);
+ *  - single tap hides / shows the controls. ✕ or Android back also closes.
+ * Visible while `startIndex` isn't null.
  *
  * Same file in is-driver and is-manager — keep them in sync.
  */
@@ -91,35 +106,7 @@ export function PhotoGallery({
   startIndex: number | null;
   onClose: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
-  const [index, setIndex] = useState(startIndex ?? 0);
-  const [zoomed, setZoomed] = useState(false);
   const open = startIndex !== null && photos.length > 0;
-
-  // Re-opening on another photo starts there (adjusted during render —
-  // React's "store the previous prop" pattern, no extra effect pass).
-  const [prevStart, setPrevStart] = useState(startIndex);
-  if (startIndex !== prevStart) {
-    setPrevStart(startIndex);
-    if (startIndex !== null) {
-      setIndex(startIndex);
-      setZoomed(false);
-    }
-  }
-
-  const renderItem = useCallback(
-    ({ item }: { item: GalleryPhoto }) => (
-      <ZoomablePhoto
-        uri={item.uri}
-        thumbUri={item.thumbUri}
-        width={width}
-        height={height}
-        onZoomChange={setZoomed}
-      />
-    ),
-    [width, height],
-  );
-
   return (
     <Modal
       visible={open}
@@ -131,39 +118,102 @@ export function PhotoGallery({
       {/* A Modal is its own native root — gestures need their own root view. */}
       <GestureHandlerRootView style={styles.root}>
         {open && (
-          <FlatList
-            // Remount per opening so initialScrollIndex applies again.
+          // Remounted per opening: starts at the tapped photo, zoom and pull
+          // state fresh.
+          <GalleryBody
             key={`gallery-${startIndex}`}
-            data={photos}
-            keyExtractor={(p) => p.id}
-            renderItem={renderItem}
-            horizontal
-            pagingEnabled
-            scrollEnabled={!zoomed}
-            showsHorizontalScrollIndicator={false}
-            initialScrollIndex={Math.min(startIndex ?? 0, photos.length - 1)}
-            getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-            onMomentumScrollEnd={(e) =>
-              setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
-            }
-            windowSize={3}
-            initialNumToRender={1}
-            maxToRenderPerBatch={2}
-          />
-        )}
-
-        {/* A Modal is a separate native window on Android: insets read from the
-            app's provider are 0 there, so the controls slid under the status
-            bar. Its own provider measures this window. */}
-        <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <GalleryControls
-            counter={`${Math.min(index, photos.length - 1) + 1} / ${photos.length}`}
-            photo={photos[Math.min(index, photos.length - 1)]}
+            photos={photos}
+            startIndex={Math.min(startIndex, photos.length - 1)}
             onClose={onClose}
           />
-        </SafeAreaProvider>
+        )}
       </GestureHandlerRootView>
     </Modal>
+  );
+}
+
+function GalleryBody({
+  photos,
+  startIndex,
+  onClose,
+}: {
+  photos: GalleryPhoto[];
+  startIndex: number;
+  onClose: () => void;
+}) {
+  const [index, setIndex] = useState(startIndex);
+  const [chrome, setChrome] = useState(true);
+  // How far the photo is pulled up / down (px), and whether it's on its way out.
+  const pull = useSharedValue(0);
+  const closing = useSharedValue(0);
+
+  const onVerticalPull = useCallback(
+    ({ translateY, released, velocityY }: VerticalPullOptions) => {
+      'worklet';
+      pull.set(translateY);
+      if (!released || closing.get()) return;
+      if (
+        Math.abs(translateY) > PULL_CLOSE_DISTANCE ||
+        Math.abs(velocityY) > PULL_CLOSE_VELOCITY
+      ) {
+        closing.set(
+          withTiming(1, { duration: 140 }, (done) => {
+            if (done) scheduleOnRN(onClose);
+          }),
+        );
+      }
+    },
+    [pull, closing, onClose],
+  );
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity:
+      interpolate(Math.abs(pull.value), [0, 300], [1, 0.35], 'clamp') * (1 - closing.value),
+  }));
+  const contentStyle = useAnimatedStyle(() => ({ opacity: 1 - closing.value }));
+  const chromeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(Math.abs(pull.value), [0, 80], [1, 0], 'clamp') * (1 - closing.value),
+  }));
+
+  const renderItem = useCallback((item: GalleryPhoto) => <GalleryPage photo={item} />, []);
+  const toggleChrome = useCallback(() => setChrome((v) => !v), []);
+
+  const current = photos[Math.min(index, photos.length - 1)];
+  return (
+    <>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]} />
+      <Animated.View style={[styles.fill, contentStyle]}>
+        <Gallery
+          data={photos}
+          initialIndex={startIndex}
+          keyExtractor={(p) => p.id}
+          renderItem={renderItem}
+          maxScale={MAX_SCALE}
+          windowSize={3}
+          gap={16}
+          // A tap near the edge should toggle the controls, not flip photos.
+          tapOnEdgeToItem={false}
+          onIndexChange={setIndex}
+          onTap={toggleChrome}
+          onVerticalPull={onVerticalPull}
+        />
+      </Animated.View>
+
+      {/* A Modal is a separate native window on Android: insets read from the
+          app's provider are 0 there, so the controls slid under the status
+          bar. Its own provider measures this window. */}
+      {chrome && (
+        <Animated.View style={[StyleSheet.absoluteFill, chromeStyle]} pointerEvents="box-none">
+          <SafeAreaProvider style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            <GalleryControls
+              counter={`${Math.min(index, photos.length - 1) + 1} / ${photos.length}`}
+              photo={current}
+              onClose={onClose}
+            />
+          </SafeAreaProvider>
+        </Animated.View>
+      )}
+    </>
   );
 }
 
@@ -282,146 +332,50 @@ function GalleryControls({
 }
 
 /**
- * One page: pinch / double-tap zoom towards the fingers, pan while zoomed.
- * Transform is `translate(x, y) scale(s)` around the photo's centre, so
- * keeping a point p (relative to the centre) fixed while zooming s → s' is
- *   x' = p − s' · (p − x) / s
- * Pan is only enabled while zoomed — at 1× the horizontal swipe belongs to
- * the gallery's pager.
+ * One page. The gallery zooms and bounds by the size of what renderItem
+ * returns, so the box is the photo's own fitted size (from its pixel size,
+ * known once it loads) — until then the whole screen, which looks the same
+ * because the photo is drawn `contain` either way.
+ *
+ * Cached by document id, the same keys as the chat tiles
+ * (components/doc-thumb), so the preview already on the phone shows at once
+ * while the full photo loads over it. A photo sent from this phone shows
+ * straight from its file (lib/upload-outbox).
  */
-function ZoomablePhoto({
-  uri,
-  thumbUri,
-  width,
-  height,
-  onZoomChange,
-}: {
-  uri: string;
-  thumbUri?: string | null;
-  width: number;
-  height: number;
-  onZoomChange: (zoomed: boolean) => void;
-}) {
-  const [zoomed, setZoomed] = useState(false);
-  const scale = useSharedValue(1);
-  const tx = useSharedValue(0);
-  const ty = useSharedValue(0);
-  // Values at gesture start.
-  const startScale = useSharedValue(1);
-  const startX = useSharedValue(0);
-  const startY = useSharedValue(0);
+const GalleryPage = memo(function GalleryPage({ photo }: { photo: GalleryPhoto }) {
+  const screen = useWindowDimensions();
+  const [ratio, setRatio] = useState<number | null>(null);
+  const sent = localPreview(photo.id);
 
-  const reportZoom = useCallback(
-    (z: boolean) => {
-      setZoomed(z);
-      onZoomChange(z);
-    },
-    [onZoomChange],
-  );
+  const onLoad = useCallback((e: ImageLoadEventData) => {
+    const { width, height } = e.source;
+    if (width > 0 && height > 0) setRatio(width / height);
+  }, []);
 
-  const clampTo = (s: number) => {
-    'worklet';
-    const maxX = (width * (s - 1)) / 2;
-    const maxY = (height * (s - 1)) / 2;
-    return {
-      x: Math.min(maxX, Math.max(-maxX, tx.value)),
-      y: Math.min(maxY, Math.max(-maxY, ty.value)),
-    };
-  };
-
-  const settle = () => {
-    'worklet';
-    if (scale.value <= 1.01) {
-      scale.value = withTiming(1);
-      tx.value = withTiming(0);
-      ty.value = withTiming(0);
-      scheduleOnRN(reportZoom, false);
-      return;
-    }
-    const c = clampTo(scale.value);
-    tx.value = withTiming(c.x);
-    ty.value = withTiming(c.y);
-    scheduleOnRN(reportZoom, true);
-  };
-
-  const pinch = Gesture.Pinch()
-    .onStart(() => {
-      startScale.value = scale.value;
-      startX.value = tx.value;
-      startY.value = ty.value;
-    })
-    .onUpdate((e) => {
-      const s = Math.min(MAX_SCALE, Math.max(1, startScale.value * e.scale));
-      const px = e.focalX - width / 2;
-      const py = e.focalY - height / 2;
-      tx.value = px - (s * (px - startX.value)) / startScale.value;
-      ty.value = py - (s * (py - startY.value)) / startScale.value;
-      scale.value = s;
-    })
-    .onEnd(settle);
-
-  const pan = Gesture.Pan()
-    .enabled(zoomed)
-    .averageTouches(true)
-    .onStart(() => {
-      startX.value = tx.value;
-      startY.value = ty.value;
-    })
-    .onUpdate((e) => {
-      tx.value = startX.value + e.translationX;
-      ty.value = startY.value + e.translationY;
-    })
-    .onEnd(settle);
-
-  const doubleTap = Gesture.Tap()
-    .numberOfTaps(2)
-    .onEnd((e) => {
-      if (scale.value > 1) {
-        scale.value = withTiming(1);
-        tx.value = withTiming(0);
-        ty.value = withTiming(0);
-        scheduleOnRN(reportZoom, false);
-        return;
-      }
-      const s = DOUBLE_TAP_SCALE;
-      const px = e.x - width / 2;
-      const py = e.y - height / 2;
-      const maxX = (width * (s - 1)) / 2;
-      const maxY = (height * (s - 1)) / 2;
-      scale.value = withTiming(s);
-      tx.value = withTiming(Math.min(maxX, Math.max(-maxX, px - s * px)));
-      ty.value = withTiming(Math.min(maxY, Math.max(-maxY, py - s * py)));
-      scheduleOnRN(reportZoom, true);
-    });
-
-  const gesture = Gesture.Exclusive(doubleTap, Gesture.Simultaneous(pinch, pan));
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
-  }));
-
+  const box = ratio ? fitContainer(ratio, screen) : screen;
   return (
-    <GestureDetector gesture={gesture}>
-      <View style={{ width, height }}>
-        <Animated.View style={[StyleSheet.absoluteFill, animatedStyle]}>
-          {/* Same box and fit for preview and photo, so nothing jumps when the
-              full one fades in over it. */}
-          <Image
-            source={{ uri }}
-            placeholder={thumbUri ? { uri: thumbUri } : undefined}
-            placeholderContentFit="contain"
-            transition={150}
-            style={StyleSheet.absoluteFill}
-            contentFit="contain"
-          />
-        </Animated.View>
-      </View>
-    </GestureDetector>
+    <View style={{ width: box.width, height: box.height }}>
+      <Image
+        source={sent ? { uri: sent } : { uri: photo.uri, cacheKey: fullPhotoKey(photo.id) }}
+        placeholder={
+          photo.thumbUri ? { uri: photo.thumbUri, cacheKey: thumbPhotoKey(photo.id) } : undefined
+        }
+        placeholderContentFit="contain"
+        cachePolicy="memory-disk"
+        transition={150}
+        style={StyleSheet.absoluteFill}
+        contentFit="contain"
+        onLoad={onLoad}
+      />
+    </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' },
+  root: { flex: 1 },
+  // Separate layer so it can fade while a photo is pulled away to close.
+  backdrop: { backgroundColor: 'rgba(0,0,0,0.95)' },
+  fill: { flex: 1 },
   counter: {
     position: 'absolute',
     left: Spacing.lg,
