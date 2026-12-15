@@ -92,6 +92,9 @@ import { formatDate, formatTime } from "@/lib/format-date";
 import { systemMessageText } from "@/lib/system-message";
 import { Trip, StopType } from "@/lib/types";
 import { useUser } from "@/store/auth";
+import { NoTripDm } from "@/components/no-trip-dm";
+import { useDriverTruck } from "@/hooks/use-truck";
+import { lastFinishedTrip, noTripDmPeer } from "@/lib/no-trip";
 import { uploadErrorText } from '@/lib/upload-error';
 
 // Reply target for the composer banner — a message or a document quote.
@@ -125,6 +128,17 @@ export default function TripScreen() {
     : activeQuery.isLoading;
   const refetch = explicitTripId ? specificQuery.refetch : activeQuery.refetch;
   const updateStatus = useUpdateMyTripStatus();
+  // No trip in progress → the chat is the DM with the truck's manager (the
+  // driver's own trips give the "last trip" line). A trip opened from My
+  // Trips that can't be loaded keeps the plain placeholder.
+  const driverTruck = useDriverTruck();
+  const { data: myTrips } = useMyTrips();
+  const screenFocused = useIsFocused();
+  const dmPeerId = noTripDmPeer({
+    hasTrip: !!trip || !!explicitTripId,
+    peerId: driverTruck.data?.manager?.id,
+    meId: user?.id,
+  });
 
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const handleManualRefresh = async () => {
@@ -166,10 +180,17 @@ export default function TripScreen() {
         canEditStatus={!!trip}
       />
 
-      {isLoading ? (
+      {isLoading || (!trip && !explicitTripId && driverTruck.isLoading) ? (
         <View style={styles.center}>
           <ActivityIndicator color={c.primary} />
         </View>
+      ) : !trip && dmPeerId ? (
+        <NoTripDm
+          peerId={dmPeerId}
+          peerRole="manager"
+          lastTrip={lastFinishedTrip(myTrips)}
+          active={screenFocused}
+        />
       ) : !trip ? (
         <InsetScrollView
           contentContainerStyle={{ flexGrow: 1 }}

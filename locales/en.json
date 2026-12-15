@@ -267,7 +267,6 @@
     "DELIVERED": "Delivered"
   },
   "trips": {
-    "writeManager": "Message your manager",
     "searchPlaceholder": "Search by route, order #, address…",
     "active": "Active",
     "next": "Upcoming",
@@ -281,6 +280,12 @@
       "title": "No matches",
       "subtitle": "Try a different search."
     }
+  },
+  "noTripChat": {
+    "label": "No trip",
+    "last": "Last: {{route}} · {{status}} {{date}}",
+    "delivered": "delivered",
+    "dmManager": "personal chat with the manager"
   },
   "documents": {
     "active": "Active",

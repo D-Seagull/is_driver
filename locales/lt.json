@@ -271,7 +271,6 @@
     "DELIVERED": "Pristatytas"
   },
   "trips": {
-    "writeManager": "Rašyti vadybininkui",
     "searchPlaceholder": "Ieškoti pagal maršrutą, užsakymo nr., adresą…",
     "active": "Aktyvus",
     "next": "Būsimi",
@@ -285,6 +284,12 @@
       "title": "Nėra atitikmenų",
       "subtitle": "Pabandykite kitą paiešką."
     }
+  },
+  "noTripChat": {
+    "label": "Reiso nėra",
+    "last": "Paskutinis: {{route}} · {{status}} {{date}}",
+    "delivered": "pristatytas",
+    "dmManager": "asmeninis pokalbis su vadybininku"
   },
   "documents": {
     "active": "Aktyvus",
