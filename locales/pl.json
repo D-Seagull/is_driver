@@ -271,7 +271,6 @@
     "DELIVERED": "Dostarczona"
   },
   "trips": {
-    "writeManager": "Napisz do menedżera",
     "searchPlaceholder": "Szukaj po trasie, nr zamówienia, adresie…",
     "active": "Aktywna",
     "next": "Nadchodzące",
@@ -285,6 +284,12 @@
       "title": "Brak wyników",
       "subtitle": "Spróbuj innego wyszukiwania."
     }
+  },
+  "noTripChat": {
+    "label": "Brak trasy",
+    "last": "Ostatnia: {{route}} · {{status}} {{date}}",
+    "delivered": "dostarczona",
+    "dmManager": "rozmowa prywatna z menedżerem"
   },
   "documents": {
     "active": "Aktywna",
