@@ -321,7 +321,7 @@ export function PushNoticeOverlay() {
   const { data: myTrips } = useMyTrips();
   useEffect(() => {
     const waiting = (myTrips ?? [])
-      .filter((trip) => trip.status === 'ASSIGNED')
+      .filter((trip) => trip.status === 'ASSIGNED' && !trip.deletedAt)
       .sort(
         (a, b) =>
           new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),

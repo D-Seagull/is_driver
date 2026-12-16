@@ -46,11 +46,11 @@ export function NextTripOverlay() {
         // current — the OLDEST one, matching `findMyActiveTrip` (loads go in
         // the order given). An already-accepted next trip needs no OK here:
         // the backend asks "heading to loading?" for it directly.
-        const hasAcceptedNext = trips.some((trip) => trip.status === 'ACCEPTED');
+        const hasAcceptedNext = trips.some((trip) => trip.status === 'ACCEPTED' && !trip.deletedAt);
         const candidate = hasAcceptedNext
           ? undefined
           : trips
-              .filter((trip) => trip.status === 'ASSIGNED')
+              .filter((trip) => trip.status === 'ASSIGNED' && !trip.deletedAt)
               .sort(
                 (a, b) =>
                   new Date(a.createdAt).getTime() -

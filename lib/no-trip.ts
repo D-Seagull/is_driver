@@ -12,12 +12,12 @@
  * deliveredAt). Null when the truck has never finished a trip.
  */
 export function lastFinishedTrip<
-  T extends { status: string; updatedAt?: string | null; createdAt?: string | null },
+  T extends { status: string; updatedAt?: string | null; createdAt?: string | null; deletedAt?: string | null },
 >(trips: T[] | undefined | null): T | null {
   let best: T | null = null;
   let bestAt = -Infinity;
   for (const trip of trips ?? []) {
-    if (trip.status !== 'DELIVERED') continue;
+    if (trip.status !== 'DELIVERED' || trip.deletedAt) continue;
     const at = Date.parse(trip.updatedAt || trip.createdAt || '');
     const time = Number.isNaN(at) ? -Infinity : at;
     if (best === null || time > bestAt) {
