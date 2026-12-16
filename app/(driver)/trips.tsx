@@ -64,7 +64,8 @@ export default function TripsScreen() {
     const done: Trip[] = [];
     for (const trip of filtered) {
       if (trip.id === activeId) active.push(trip);
-      else if (trip.status === 'DELIVERED') done.push(trip);
+      // A deleted trip is history: never upcoming / active.
+      else if (trip.status === 'DELIVERED' || trip.deletedAt) done.push(trip);
       else next.push(trip);
     }
     const out: Row[] = [];
@@ -182,9 +183,10 @@ function TripRow({
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
   const router = useRouter();
-  const hasUnread = unreadCount > 0;
+  const hasUnread = unreadCount > 0 && !trip.deletedAt;
   const isActive = variant === 'active';
   const isDone = variant === 'done';
+  const isDeleted = !!trip.deletedAt;
   const date = formatDate(trip.createdAt, {
     day: '2-digit',
     month: 'short',
@@ -226,7 +228,8 @@ function TripRow({
             style={[
               styles.rowTitle,
               {
-                color: c.foreground,
+                color: isDeleted ? c.mutedForeground : c.foreground,
+                textDecorationLine: isDeleted ? 'line-through' : 'none',
                 fontWeight: isActive || hasUnread ? '700' : '600',
                 flexShrink: 1,
               },
@@ -258,7 +261,15 @@ function TripRow({
           <Text style={styles.badgeText}>{unreadCount}</Text>
         </View>
       )}
-      <StatusBadge status={trip.status} />
+      {isDeleted ? (
+        <View style={[styles.tag, { backgroundColor: c.muted }]}>
+          <Text style={[styles.tagText, { color: c.mutedForeground }]}>
+            {t('trips.deletedBadge')}
+          </Text>
+        </View>
+      ) : (
+        <StatusBadge status={trip.status} />
+      )}
     </Pressable>
   );
 }

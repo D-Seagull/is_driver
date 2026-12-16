@@ -177,7 +177,7 @@ export default function TripScreen() {
         truck={truckPlate ?? ""}
         status={status}
         onChangeStatus={handleStatusChange}
-        canEditStatus={!!trip}
+        canEditStatus={!!trip && !trip.deletedAt}
       />
 
       {isLoading || (!trip && !explicitTripId && driverTruck.isLoading) ? (
@@ -248,7 +248,7 @@ function TripWithChat({
   // clearly-separate strip so the driver doesn't confuse it with this one.
   const { data: myTrips = [] } = useMyTrips();
   const nextTrip = isActiveView
-    ? myTrips.find((tp) => tp.id !== trip.id && tp.status !== "DELIVERED")
+    ? myTrips.find((tp) => tp.id !== trip.id && tp.status !== "DELIVERED" && !tp.deletedAt)
     : undefined;
   // Safe-area pad when the keyboard is closed, small gap when it's open.
   const isFocused = useIsFocused();
@@ -888,7 +888,25 @@ function TripWithChat({
           always clears the safe area / Android nav bar so the input stays
           pinned to the very bottom on every device (the KAV lifts it above
           the keyboard when open). */}
-      {chatLocked ? (
+      {trip?.deletedAt ? (
+        <View
+          style={[
+            styles.inputWrap,
+            {
+              backgroundColor: c.card,
+              borderTopColor: c.border,
+              paddingBottom: composerPad,
+              justifyContent: "center",
+            },
+          ]}
+        >
+          <Text style={[styles.inactiveNotice, { color: c.mutedForeground }]}>
+            {trip.deletedBy
+              ? t("trip.deletedBannerBy", { date: formatDate(trip.deletedAt), name: fullName(trip.deletedBy) })
+              : t("trip.deletedBanner", { date: formatDate(trip.deletedAt) })}
+          </Text>
+        </View>
+      ) : chatLocked ? (
         <View
           style={[
             styles.inputWrap,

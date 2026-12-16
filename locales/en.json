@@ -246,6 +246,8 @@
     "newCount_one": "{{count}} new",
     "newCount_other": "{{count}} new",
     "readOnlyNotice": "You're no longer a member of this chat — read-only.",
+    "deletedBanner": "Trip deleted {{date}} — the chat is read-only",
+    "deletedBannerBy": "Trip deleted {{date}} · {{name}} — the chat is read-only",
     "companyDeactivatedNotice": "Unfortunately, you can't use the app in full right now.",
     "docsTitle": "Trip documents",
     "attachSheet": {
@@ -267,6 +269,7 @@
     "DELIVERED": "Delivered"
   },
   "trips": {
+    "deletedBadge": "Deleted",
     "searchPlaceholder": "Search by route, order #, address…",
     "active": "Active",
     "next": "Upcoming",

@@ -66,4 +66,7 @@ export interface Trip {
   manager: { id: string; firstName: string; lastName: string | null };
   stops: TripStop[];
   documents: TripDocument[];
+  /** Set → the trip is "Deleted": read-only, never active/current. */
+  deletedAt?: string | null;
+  deletedBy?: { id: string; firstName: string; lastName: string | null } | null;
 }

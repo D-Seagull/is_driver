@@ -250,6 +250,8 @@
     "newCount_few": "{{count}} nowe",
     "newCount_many": "{{count}} nowych",
     "readOnlyNotice": "Nie jesteś już członkiem tego czatu — tylko do odczytu.",
+    "deletedBanner": "Trasa usunięta {{date}} — czat tylko do odczytu",
+    "deletedBannerBy": "Trasa usunięta {{date}} · {{name}} — czat tylko do odczytu",
     "companyDeactivatedNotice": "Niestety, obecnie nie możesz w pełni korzystać z aplikacji.",
     "docsTitle": "Dokumenty trasy",
     "attachSheet": {
@@ -271,6 +273,7 @@
     "DELIVERED": "Dostarczona"
   },
   "trips": {
+    "deletedBadge": "Usunięta",
     "searchPlaceholder": "Szukaj po trasie, nr zamówienia, adresie…",
     "active": "Aktywna",
     "next": "Nadchodzące",

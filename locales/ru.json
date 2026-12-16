@@ -250,6 +250,8 @@
     "newCount_few": "{{count}} новых",
     "newCount_many": "{{count}} новых",
     "readOnlyNotice": "Вы больше не участник этого чата — только для чтения.",
+    "deletedBanner": "Рейс удалён {{date}} — чат только для чтения",
+    "deletedBannerBy": "Рейс удалён {{date}} · {{name}} — чат только для чтения",
     "companyDeactivatedNotice": "К сожалению, сейчас вы не можете использовать приложение в полном объёме.",
     "docsTitle": "Документы рейса",
     "attachSheet": {
@@ -271,6 +273,7 @@
     "DELIVERED": "Доставлен"
   },
   "trips": {
+    "deletedBadge": "Удалён",
     "searchPlaceholder": "Поиск по маршруту, № заказа, адресу…",
     "active": "Активный",
     "next": "Следующие",
