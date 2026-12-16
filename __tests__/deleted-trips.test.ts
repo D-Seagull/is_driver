@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals';
 import { lastFinishedTrip } from '../lib/no-trip';
 
 const mk = (id: string, deletedAt: string | null, updatedAt: string) => ({
