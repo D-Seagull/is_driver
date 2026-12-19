@@ -133,16 +133,13 @@ function ChatTab() {
   const matches = (name: string, phone: string, plate: string) =>
     !q || name.includes(q) || phone.includes(q) || plate.includes(q);
 
-  // Existing conversations — manager-tier (manager/admin/teamlead) pinned to
-  // top, then most-recent first. Filtered by the search box.
+  // Existing conversations — unread first, then most-recent first (same as
+  // the web and is-manager). Filtered by the search box.
   const sorted = [...(conversations ?? [])].sort((a, b) => {
     // Unread first so chats with new messages never get lost in a long list.
     const aUnread = a.unreadCount > 0 ? 0 : 1;
     const bUnread = b.unreadCount > 0 ? 0 : 1;
     if (aUnread !== bUnread) return aUnread - bUnread;
-    const aMgr = a.user.role !== 'DRIVER' ? 0 : 1;
-    const bMgr = b.user.role !== 'DRIVER' ? 0 : 1;
-    if (aMgr !== bMgr) return aMgr - bMgr;
     return (
       new Date(b.lastMessage.createdAt).getTime() -
       new Date(a.lastMessage.createdAt).getTime()
