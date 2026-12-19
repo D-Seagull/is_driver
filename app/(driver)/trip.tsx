@@ -2042,6 +2042,7 @@ function TripInfoCard({
           nestedScrollEnabled
         >
           {trip.stops.length > 0 && <StopsBlock stops={trip.stops} />}
+          <ConditionsRow conditions={trip.conditions} />
           {trip.notes ? (
             <View style={[styles.notes, { borderTopColor: c.border }]}>
               <Text style={[styles.notesText, { color: "#dc2626" }]}>
@@ -2051,6 +2052,29 @@ function TripInfoCard({
           ) : null}
         </ScrollView>
       )}
+    </View>
+  );
+}
+
+// ─── Conditions ──────────────────────────────────────────────────────────────
+
+const KNOWN_CONDITIONS = ["ADR", "TEMPERATURE", "PALLET_EXCHANGE", "STRAPS"];
+
+/** Trip conditions as chips (ADR, temperature …); unknown keys are skipped. */
+function ConditionsRow({ conditions }: { conditions?: string[] }) {
+  const c = Colors[useColorScheme() ?? "light"];
+  const { t } = useTranslation();
+  const known = (conditions ?? []).filter((k) => KNOWN_CONDITIONS.includes(k));
+  if (known.length === 0) return null;
+  return (
+    <View style={styles.conditionsRow}>
+      {known.map((k) => (
+        <View key={k} style={[styles.conditionChip, { borderColor: c.border, backgroundColor: c.muted }]}>
+          <Text style={[styles.conditionText, { color: c.foreground }]}>
+            {t(`trip.conditions.${k}`)}
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -2077,12 +2101,16 @@ const STOP_COLOR: Record<StopType, string> = {
   LOADING: "#10B981",
   UNLOADING: "#EF4444",
   WAYPOINT: "#F59E0B",
+  PARKING: "#6366F1",
+  CROSSING: "#0EA5E9",
 };
 
 const STOP_ICON: Record<StopType, keyof typeof Ionicons.glyphMap> = {
   LOADING: "ellipse-outline",
   UNLOADING: "location",
   WAYPOINT: "flag-outline",
+  PARKING: "bed-outline",
+  CROSSING: "boat-outline",
 };
 
 /**
@@ -2098,13 +2126,20 @@ function StopsBlock({ stops }: { stops: Trip["stops"] }) {
   const c = Colors[useColorScheme() ?? "light"];
   const { t } = useTranslation();
   const stopLabel = (s: Trip["stops"][number]) => {
-    if (s.type === "WAYPOINT") return s.name || t("trip.stops.waypoint", "Проміжна точка");
-    return s.type === "LOADING" ? t("trip.stops.loading") : t("trip.stops.unloading");
+    if (s.type === "LOADING") return t("trip.stops.loading");
+    if (s.type === "UNLOADING") return t("trip.stops.unloading");
+    if (s.type === "PARKING") {
+      const parking = t("trip.stops.parking", "Паркінг");
+      return s.name ? `${parking}: ${s.name}` : parking;
+    }
+    if (s.type === "CROSSING") return s.name || t("trip.stops.crossing", "Переправа");
+    // WAYPOINT and any type a newer server adds: the neutral "extra stop".
+    return s.name || t("trip.stops.waypoint", "Проміжна точка");
   };
   return (
     <View style={styles.stopsBlock}>
       {stops.map((s, i) => {
-        const color = STOP_COLOR[s.type];
+        const color = STOP_COLOR[s.type] ?? STOP_COLOR.WAYPOINT;
         const chipBorder = `${color}55`;
         const window = formatStopWindow(s);
         return (
@@ -2113,7 +2148,7 @@ function StopsBlock({ stops }: { stops: Trip["stops"] }) {
             style={[styles.stopCard, { backgroundColor: `${color}18` }]}
           >
             <View style={styles.stopsHeader}>
-              <Ionicons name={STOP_ICON[s.type]} size={14} color={color} />
+              <Ionicons name={STOP_ICON[s.type] ?? STOP_ICON.WAYPOINT} size={14} color={color} />
               <Text style={[styles.stopsLabel, { color }]}>
                 {stops.length > 1 ? `${i + 1}. ` : ""}
                 {stopLabel(s)}
@@ -2416,6 +2451,14 @@ const styles = StyleSheet.create({
 
   notes: { paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   notesText: { fontSize: 12, fontStyle: "italic" },
+  conditionsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingVertical: Spacing.xs },
+  conditionChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  conditionText: { fontSize: 12, fontWeight: "600" },
 
   // Chat
   chatWrap: {

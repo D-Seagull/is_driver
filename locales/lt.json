@@ -260,9 +260,17 @@
     "stops": {
       "loading": "Pakrovimas",
       "unloading": "Iškrovimas",
-      "waypoint": "Papildomas sustojimas"
+      "waypoint": "Papildomas sustojimas",
+      "parking": "Stovėjimo aikštelė",
+      "crossing": "Perkėla"
     },
-    "queuedChatNotice": "Rašyti čia galėsite, kai šis reisas taps dabartiniu."
+    "queuedChatNotice": "Rašyti čia galėsite, kai šis reisas taps dabartiniu.",
+    "conditions": {
+      "ADR": "ADR",
+      "TEMPERATURE": "Temperatūros režimas",
+      "PALLET_EXCHANGE": "Padėklų mainai",
+      "STRAPS": "Diržai"
+    }
   },
   "tripStatus": {
     "ASSIGNED": "Priskirtas",

@@ -1,6 +1,11 @@
 import { TripStatus } from '@/constants/trip-status';
 
-export type StopType = 'LOADING' | 'UNLOADING' | 'WAYPOINT';
+// PARKING / CROSSING came with the dispatcher's planner. The server may add
+// more later: screens fall back to the WAYPOINT look for a type they don't know.
+export type StopType = 'LOADING' | 'UNLOADING' | 'WAYPOINT' | 'PARKING' | 'CROSSING';
+
+/** Trip conditions (fixed keys, translated under trip.conditions.*). */
+export type TripCondition = 'ADR' | 'TEMPERATURE' | 'PALLET_EXCHANGE' | 'STRAPS';
 export type TruckStatus = 'AVAILABLE' | 'ON_TRIP' | 'REPAIR';
 
 export interface TruckNote {
@@ -41,6 +46,7 @@ export interface TripStop {
   windowDate: string | null; // "YYYY-MM-DD"
   windowStart: string | null; // "HH:mm"
   windowEnd: string | null; // "HH:mm"
+  windowEndDate?: string | null; // "YYYY-MM-DD" when the window runs overnight
 }
 
 export interface TripDocument {
@@ -58,6 +64,7 @@ export interface Trip {
   title: string;
   status: TripStatus;
   notes: string | null;
+  conditions?: string[];
   orderNumber: string | null;
   createdAt: string;
   updatedAt: string;

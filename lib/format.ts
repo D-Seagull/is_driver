@@ -25,13 +25,20 @@ export function formatStopWindow(stop: {
   windowDate?: string | null;
   windowStart?: string | null;
   windowEnd?: string | null;
+  windowEndDate?: string | null;
 }): string {
   const start = stop.windowStart && stop.windowStart !== '00:00' ? stop.windowStart : '';
   const endRaw = stop.windowEnd && stop.windowEnd !== '00:00' ? stop.windowEnd : '';
   const end = endRaw && endRaw !== start ? endRaw : '';
-  const time = [start, end].filter(Boolean).join('–');
   const [, m, d] = (stop.windowDate ?? '').split('-');
   const date = m && d ? `${d}.${m}` : '';
+  // Overnight (a parking 18:00 → 06:00 next day): both dates.
+  const [, m2, d2] = (stop.windowEndDate ?? '').split('-');
+  if (end && m2 && d2 && stop.windowEndDate !== stop.windowDate) {
+    const from = [date, start].filter(Boolean).join(' ');
+    return `${from} – ${d2}.${m2} ${end}`;
+  }
+  const time = [start, end].filter(Boolean).join('–');
   if (!time) return date; // a day without hours still tells when
   return date ? `${date} · ${time}` : time;
 }

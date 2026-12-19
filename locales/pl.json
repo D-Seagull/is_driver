@@ -260,9 +260,17 @@
     "stops": {
       "loading": "Załadunek",
       "unloading": "Rozładunek",
-      "waypoint": "Dodatkowy przystanek"
+      "waypoint": "Dodatkowy przystanek",
+      "parking": "Parking",
+      "crossing": "Przeprawa"
     },
-    "queuedChatNotice": "Pisać tutaj można, gdy ta trasa stanie się bieżącą."
+    "queuedChatNotice": "Pisać tutaj można, gdy ta trasa stanie się bieżącą.",
+    "conditions": {
+      "ADR": "ADR",
+      "TEMPERATURE": "Kontrola temperatury",
+      "PALLET_EXCHANGE": "Wymiana palet",
+      "STRAPS": "Pasy"
+    }
   },
   "tripStatus": {
     "ASSIGNED": "Przydzielona",

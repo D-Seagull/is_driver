@@ -256,9 +256,17 @@
     "stops": {
       "loading": "Loading",
       "unloading": "Unloading",
-      "waypoint": "Additional stop"
+      "waypoint": "Additional stop",
+      "parking": "Parking",
+      "crossing": "Crossing"
     },
-    "queuedChatNotice": "You can write here once this trip becomes the current one."
+    "queuedChatNotice": "You can write here once this trip becomes the current one.",
+    "conditions": {
+      "ADR": "ADR",
+      "TEMPERATURE": "Temperature control",
+      "PALLET_EXCHANGE": "Pallet exchange",
+      "STRAPS": "Straps"
+    }
   },
   "tripStatus": {
     "ASSIGNED": "Assigned",

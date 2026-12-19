@@ -260,9 +260,17 @@
     "stops": {
       "loading": "Погрузка",
       "unloading": "Разгрузка",
-      "waypoint": "Дополнительная остановка"
+      "waypoint": "Дополнительная остановка",
+      "parking": "Паркинг",
+      "crossing": "Переправа"
     },
-    "queuedChatNotice": "Писать в этот чат можно будет, когда рейс станет текущим."
+    "queuedChatNotice": "Писать в этот чат можно будет, когда рейс станет текущим.",
+    "conditions": {
+      "ADR": "ADR",
+      "TEMPERATURE": "Температурный режим",
+      "PALLET_EXCHANGE": "Обмен паллет",
+      "STRAPS": "Ремни"
+    }
   },
   "tripStatus": {
     "ASSIGNED": "Назначен",
