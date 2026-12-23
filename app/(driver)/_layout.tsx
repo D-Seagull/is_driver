@@ -109,6 +109,7 @@ const ITEMS: SidebarItem[] = [
   { name: "documents", renderIcon: ion("folder-outline") },
   { name: "chat", renderIcon: ion("chatbubbles-outline") },
   { name: "alarm", renderIcon: ion("alarm-outline") },
+  { name: "help", renderIcon: ion("help-circle-outline") },
 ];
 
 // ── Frozen-sidebar guard (reports 2026-11-24…27) ─────────────────────────

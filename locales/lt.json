@@ -385,7 +385,8 @@
       "truck": "Mano vilkikas",
       "documents": "Dokumentai",
       "chat": "Pokalbiai",
-      "alarm": "Žadintuvas"
+      "alarm": "Žadintuvas",
+      "help": "Pagalba"
     },
     "manager": "Vadovas",
     "groups": "Grupės",
@@ -471,5 +472,11 @@
   "call": {
     "phone": "Telefonas",
     "viberMissing": "Šiame telefone neįdiegtas Viber."
+  },
+  "help": {
+    "guideTitle": "Vairuotojo instrukcija",
+    "open": "Atidaryti",
+    "otherLanguages": "Kita kalba",
+    "openError": "Patikrinkite interneto ryšį ir bandykite dar kartą."
   }
 }

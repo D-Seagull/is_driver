@@ -385,7 +385,8 @@
       "truck": "Moja ciężarówka",
       "documents": "Dokumenty",
       "chat": "Czat",
-      "alarm": "Budzik"
+      "alarm": "Budzik",
+      "help": "Pomoc"
     },
     "manager": "Menedżer",
     "groups": "Grupy",
@@ -471,5 +472,11 @@
   "call": {
     "phone": "Telefon",
     "viberMissing": "Viber nie jest zainstalowany na tym telefonie."
+  },
+  "help": {
+    "guideTitle": "Instrukcja kierowcy",
+    "open": "Otwórz",
+    "otherLanguages": "W innym języku",
+    "openError": "Sprawdź połączenie z internetem i spróbuj ponownie."
   }
 }
