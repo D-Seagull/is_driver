@@ -372,7 +372,8 @@
       "truck": "My Truck",
       "documents": "Documents",
       "chat": "Chat",
-      "alarm": "Alarm"
+      "alarm": "Alarm",
+      "help": "Help"
     },
     "manager": "Manager",
     "groups": "Groups",
@@ -458,5 +459,11 @@
   "call": {
     "phone": "Phone",
     "viberMissing": "Viber is not installed on this phone."
+  },
+  "help": {
+    "guideTitle": "Driver guide",
+    "open": "Open",
+    "otherLanguages": "In another language",
+    "openError": "Check your internet connection and try again."
   }
 }
