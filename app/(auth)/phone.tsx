@@ -12,12 +12,16 @@ import {
   View,
 } from "react-native";
 
+import { InsetScrollView } from "@/components/inset-list";
 import { Colors, Radius, Spacing } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { apiErrorMessage } from "@/lib/api-error";
 import { LOGIN_METHODS } from "@/lib/config";
 import { cleanPhoneInput, isValidPhone } from "@/lib/phone-input";
 import { useAuthStore } from "@/store/auth";
+
+// Short "how to sign in" under the button, in this order.
+const HELP_STEPS = ["number", "code", "noCode", "manager"] as const;
 
 export default function PhoneScreen() {
   const { t } = useTranslation();
@@ -87,7 +91,13 @@ export default function PhoneScreen() {
   };
 
   return (
-    <View style={[styles.wrap, { backgroundColor: c.background }]}>
+    <InsetScrollView
+      style={{ backgroundColor: c.background }}
+      contentContainerStyle={styles.wrap}
+      // The first tap on the button must send the code, not just hide the keyboard.
+      keyboardShouldPersistTaps="handled"
+      insetIOS
+    >
       <View style={[styles.iconWrap, { backgroundColor: c.muted }]}>
         <Ionicons name="call-outline" size={36} color={c.mutedForeground} />
       </View>
@@ -141,13 +151,33 @@ export default function PhoneScreen() {
           </Text>
         )}
       </Pressable>
-    </View>
+
+      <View
+        style={[
+          styles.help,
+          { backgroundColor: c.card, borderColor: c.border, borderRadius: Radius.md },
+        ]}
+      >
+        <Text style={[styles.helpTitle, { color: c.foreground }]}>
+          {t("auth.phone.help.title")}
+        </Text>
+        {HELP_STEPS.map((key, i) => (
+          <View key={key} style={styles.step}>
+            <View style={[styles.stepNum, { backgroundColor: c.muted }]}>
+              <Text style={[styles.stepNumText, { color: c.primary }]}>{i + 1}</Text>
+            </View>
+            <Text style={[styles.stepText, { color: c.mutedForeground }]}>
+              {t(`auth.phone.help.${key}`, { button: t("auth.phone.sendCode") })}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </InsetScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    flex: 1,
     paddingHorizontal: Spacing.xl,
     paddingTop: 96,
     gap: Spacing.md,
@@ -175,4 +205,21 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
   },
   btnText: { fontSize: 16, fontWeight: "700" },
+  help: {
+    borderWidth: 1,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  helpTitle: { fontSize: 14, fontWeight: "700" },
+  step: { flexDirection: "row", gap: Spacing.sm },
+  stepNum: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepNumText: { fontSize: 11, fontWeight: "700" },
+  stepText: { flex: 1, fontSize: 13, lineHeight: 19 },
 });
