@@ -109,7 +109,14 @@
     "phone": {
       "title": "Zaloguj się",
       "subtitle": "Wpisz numer telefonu — wyślemy jednorazowy kod SMS-em.",
-      "sendCode": "Wyślij kod"
+      "sendCode": "Wyślij kod",
+      "help": {
+        "title": "Jak się zalogować",
+        "number": "Wpisz numer z kodem kraju. Jeśli nie jest polski, zmień +48, na przykład na +380.",
+        "code": "Naciśnij „{{button}}” i wpisz 6 cyfr z SMS-a.",
+        "noCode": "Kod nie przyszedł? Po 30 sekundach pojawią się inne sposoby.",
+        "manager": "Nie możesz się zalogować? Zadzwoń do menedżera — musi dodać Twój numer."
+      }
     },
     "otp": {
       "title": "Wpisz kod",
@@ -377,7 +384,8 @@
       "truck": "Moja ciężarówka",
       "documents": "Dokumenty",
       "chat": "Czat",
-      "alarm": "Budzik"
+      "alarm": "Budzik",
+      "help": "Pomoc"
     },
     "manager": "Menedżer",
     "groups": "Grupy",
@@ -463,5 +471,11 @@
   "call": {
     "phone": "Telefon",
     "viberMissing": "Viber nie jest zainstalowany na tym telefonie."
+  },
+  "help": {
+    "guideTitle": "Instrukcja kierowcy",
+    "open": "Otwórz",
+    "otherLanguages": "W innym języku",
+    "openError": "Sprawdź połączenie z internetem i spróbuj ponownie."
   }
 }

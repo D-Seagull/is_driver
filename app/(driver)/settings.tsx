@@ -37,6 +37,7 @@ import {
 } from '@/lib/auth-api';
 import { fullName, initials } from '@/lib/format';
 import { setAppLanguage } from '@/lib/i18n';
+import { clearLoginLanguage } from '@/lib/login-language';
 import { AppVersion } from '@/components/app-version';
 import { StatusDot } from '@/components/status-dot';
 import { PresenceStatusSheet } from '@/components/presence-status-sheet';
@@ -139,6 +140,7 @@ export default function DriverSettingsScreen() {
     setLanguage(value);
     if (value === current) return;
     setAppLanguage(value);
+    void clearLoginLanguage();
     try {
       const me = await updateMe({ language: value });
       setUser(me);
