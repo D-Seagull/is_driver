@@ -89,7 +89,6 @@ export function LoginLanguagePicker() {
           style={[styles.trigger, { backgroundColor: c.card, borderColor: c.border }]}
         >
           <Flag source={current.flag} />
-          <Text style={[styles.name, { color: c.foreground }]}>{current.name}</Text>
           <Ionicons
             name={open ? 'chevron-up' : 'chevron-down'}
             size={16}
