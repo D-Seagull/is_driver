@@ -11,6 +11,7 @@ import {
 import { configureApiAuth } from '@/lib/api';
 import { loginFailed, loginStep } from '@/lib/sentry';
 import { isSessionRejected, SessionUnreachableError } from '@/lib/session-errors';
+import { readLoginLanguage, saveLoginLanguage } from '@/lib/login-language';
 import { withSessionRetry } from '@/lib/net-retry';
 import {
   AuthUser,
@@ -239,7 +240,11 @@ export const useAuthStore = create<AuthState>()(
           loginFailed('verify_otp', err);
           throw err;
         }
-        const { user, token, refreshToken } = verified;
+        const { token, refreshToken } = verified;
+        // A language picked on the sign-in screen wins over the profile's one.
+        const pick = await readLoginLanguage();
+        const user = pick ? { ...verified.user, language: pick } : verified.user;
+        let serverUser = verified.user;
         // Drop any stale socket so the new connection picks up the
         // fresh token. Without this getSocket() returns a singleton
         // that joined company-X under nobody, and the backend
@@ -250,7 +255,8 @@ export const useAuthStore = create<AuthState>()(
         set({ user, token, refreshToken, isLoading: false });
         let finalUser: AuthUser = user;
         try {
-          finalUser = await fetchMe();
+          serverUser = await fetchMe();
+          finalUser = pick ? { ...serverUser, language: pick } : serverUser;
           set({ user: finalUser });
         } catch {
           // Non-fatal — basic user from verify is enough to proceed.
@@ -262,6 +268,11 @@ export const useAuthStore = create<AuthState>()(
           const notDriver = new Error('DRIVER_ONLY');
           loginFailed('verify_otp', notDriver);
           throw notDriver;
+        }
+        if (pick) {
+          void saveLoginLanguage(pick, serverUser).then((me) => {
+            if (me && get().token) get().setUser(me);
+          });
         }
         // Open socket connection now that we have a token
         getSocket(get().token ?? undefined);
@@ -285,7 +296,14 @@ export const useAuthStore = create<AuthState>()(
             set({ user: null, token: null, refreshToken: null, isLoading: false });
             return;
           }
-          set({ user, isLoading: false });
+          // Sign-in language not saved last time (no signal) — try again.
+          const pick = await readLoginLanguage();
+          set({ user: pick ? { ...user, language: pick } : user, isLoading: false });
+          if (pick) {
+            void saveLoginLanguage(pick, user).then((me) => {
+              if (me && get().token) get().setUser(me);
+            });
+          }
         } catch (err) {
           // Offline launches are routine for drivers — report only a real
           // server answer, not "no signal".
