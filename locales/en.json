@@ -106,7 +106,14 @@
     "phone": {
       "title": "Sign in",
       "subtitle": "Enter your phone number — we'll send a one-time code via SMS.",
-      "sendCode": "Send code"
+      "sendCode": "Send code",
+      "help": {
+        "title": "How to sign in",
+        "number": "Enter your number with the country code. If it isn’t Polish, change +48, for example to +380.",
+        "code": "Tap “{{button}}” and enter the 6 digits from the SMS.",
+        "noCode": "No code? Other ways appear after 30 seconds.",
+        "manager": "Can’t sign in? Call your manager — they need to add your number."
+      }
     },
     "otp": {
       "title": "Enter code",
@@ -272,7 +279,8 @@
     "ASSIGNED": "Assigned",
     "ACCEPTED": "Accepted",
     "ON_WAY": "On Way",
-    "ON_SITE": "On Site",
+    "ON_SITE": "At loading",
+    "ON_SITE_UNLOADING": "At unloading",
     "LOADED": "Loaded",
     "DELIVERED": "Delivered"
   },

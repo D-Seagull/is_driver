@@ -1,3 +1,4 @@
+import { stageFields, type TripStage } from '@/constants/trip-status';
 import { api } from './api';
 import { Trip } from './types';
 
@@ -38,8 +39,8 @@ export async function editTripMessage(id: string, content: string) {
   return data;
 }
 
-export async function updateDriverTripStatus(id: string, status: string) {
-  const { data } = await api.patch(`/trips/${id}/driver-status`, { status });
+export async function updateDriverTripStatus(id: string, stage: TripStage) {
+  const { data } = await api.patch(`/trips/${id}/driver-status`, stageFields(stage));
   return data;
 }
 

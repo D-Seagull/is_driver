@@ -63,6 +63,8 @@ export interface Trip {
   id: string;
   title: string;
   status: TripStatus;
+  /** With ON_SITE: at the unloading place (else at loading) — tripStage(). */
+  atUnloading?: boolean;
   notes: string | null;
   conditions?: string[];
   orderNumber: string | null;

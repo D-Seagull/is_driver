@@ -109,7 +109,14 @@
     "phone": {
       "title": "Prisijungimas",
       "subtitle": "Įveskite telefono numerį — atsiųsime vienkartinį kodą SMS žinute.",
-      "sendCode": "Siųsti kodą"
+      "sendCode": "Siųsti kodą",
+      "help": {
+        "title": "Kaip prisijungti",
+        "number": "Įveskite numerį su šalies kodu. Jei jis ne lenkiškas, pakeiskite +48, pavyzdžiui, į +370.",
+        "code": "Paspauskite „{{button}}“ ir įveskite 6 skaitmenis iš SMS.",
+        "noCode": "Negavote kodo? Po 30 sekundžių atsiras kitų būdų.",
+        "manager": "Nepavyksta prisijungti? Paskambinkite vadybininkui — jis turi pridėti jūsų numerį."
+      }
     },
     "otp": {
       "title": "Įveskite kodą",
@@ -276,7 +283,8 @@
     "ASSIGNED": "Priskirtas",
     "ACCEPTED": "Priimtas",
     "ON_WAY": "Kelyje",
-    "ON_SITE": "Vietoje",
+    "ON_SITE": "Pakrovime",
+    "ON_SITE_UNLOADING": "Iškrovime",
     "LOADED": "Pakrautas",
     "DELIVERED": "Pristatytas"
   },

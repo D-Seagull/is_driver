@@ -15,6 +15,7 @@ import {
 import { ScreenPlaceholder } from '@/components/screen-placeholder';
 import { StatusBadge } from '@/components/status-picker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { tripStage } from '@/constants/trip-status';
 import { InsetFlatList, InsetScrollView } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useDriverUnread } from '@/hooks/use-driver-unread';
@@ -268,7 +269,7 @@ function TripRow({
           </Text>
         </View>
       ) : (
-        <StatusBadge status={trip.status} />
+        <StatusBadge status={tripStage(trip)} />
       )}
     </Pressable>
   );
