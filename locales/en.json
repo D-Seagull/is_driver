@@ -332,6 +332,26 @@
     "fileTooLarge": "File too large: up to 20 MB per document, 10 MB for a profile photo, up to 10 files at once.",
     "fileTypeNotSupported": "This file type is not supported. Allowed: photos, PDF, Word, Excel, TXT, CSV."
   },
+  "saveParking": {
+    "title": "Save a parking",
+    "subtitle": "Found a good place? Your managers will see it.",
+    "how": "In Google Maps press and hold the place, tap Share, copy the link and paste it here.",
+    "openMaps": "Open Google Maps",
+    "position": "Link or coordinates",
+    "paste": "Paste",
+    "name": "Name (optional)",
+    "defaultName": "Parking",
+    "guarded": "Guarded",
+    "saved": "Parking saved",
+    "already": "This place is already saved",
+    "badPosition": "There are no coordinates in this text. Paste a Google Maps link or coordinates, for example 48.74, 7.36.",
+    "failed": "Couldn't save. Check the internet and try again.",
+    "type": {
+      "free": "Free",
+      "paid": "Paid",
+      "industrial": "Industrial zone"
+    }
+  },
   "truck": {
     "status": {
       "AVAILABLE": "Available",

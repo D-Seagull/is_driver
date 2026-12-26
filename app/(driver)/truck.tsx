@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 
+import { SaveParking } from "@/components/save-parking";
 import { ScreenPlaceholder } from "@/components/screen-placeholder";
 import { Colors, Radius, Spacing } from "@/constants/theme";
 import { InsetScrollView } from "@/components/inset-list";
@@ -207,6 +208,9 @@ export default function TruckScreen() {
           title={t("truck.noTruck.title")}
           subtitle={t("truck.noTruck.subtitle")}
         />
+        <View style={{ padding: Spacing.lg }}>
+          <SaveParking />
+        </View>
       </InsetScrollView>
     );
   }
@@ -268,6 +272,8 @@ export default function TruckScreen() {
           />
         )}
       </View>
+
+      <SaveParking />
 
       {/* ── Notes section ── */}
       <View style={styles.sectionHeader}>

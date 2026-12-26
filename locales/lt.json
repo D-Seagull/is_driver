@@ -336,6 +336,26 @@
     "fileTooLarge": "Failas per didelis: iki 20 MB dokumentui, 10 MB profilio nuotraukai, iki 10 failų vienu metu.",
     "fileTypeNotSupported": "Šis failo tipas nepalaikomas. Leidžiama: nuotraukos, PDF, Word, Excel, TXT, CSV."
   },
+  "saveParking": {
+    "title": "Išsaugoti aikštelę",
+    "subtitle": "Radote gerą vietą? Ją matys vadybininkai.",
+    "how": "„Google Maps“ palaikykite pirštą ant vietos, spauskite „Bendrinti“, nukopijuokite nuorodą ir įklijuokite čia.",
+    "openMaps": "Atidaryti „Google Maps“",
+    "position": "Nuoroda arba koordinatės",
+    "paste": "Įklijuoti",
+    "name": "Pavadinimas (nebūtinas)",
+    "defaultName": "Aikštelė",
+    "guarded": "Saugoma",
+    "saved": "Aikštelė išsaugota",
+    "already": "Ši vieta jau išsaugota",
+    "badPosition": "Šiame tekste nėra koordinačių. Įklijuokite „Google Maps“ nuorodą arba koordinates, pvz., 48.74, 7.36.",
+    "failed": "Nepavyko išsaugoti. Patikrinkite internetą ir bandykite dar kartą.",
+    "type": {
+      "free": "Nemokama",
+      "paid": "Mokama",
+      "industrial": "Pramonės zona"
+    }
+  },
   "truck": {
     "status": {
       "AVAILABLE": "Laisvas",
