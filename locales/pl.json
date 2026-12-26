@@ -275,7 +275,8 @@
     "ASSIGNED": "Przydzielona",
     "ACCEPTED": "Zaakceptowana",
     "ON_WAY": "W drodze",
-    "ON_SITE": "Na miejscu",
+    "ON_SITE": "Na załadunku",
+    "ON_SITE_UNLOADING": "Na rozładunku",
     "LOADED": "Załadowana",
     "DELIVERED": "Dostarczona"
   },

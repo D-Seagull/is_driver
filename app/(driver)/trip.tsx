@@ -72,7 +72,7 @@ import { ScreenPlaceholder } from "@/components/screen-placeholder";
 import { StatusPicker } from "@/components/status-picker";
 import { Colors, Radius, Spacing } from "@/constants/theme";
 import { InsetFlatList, InsetScrollView } from "@/components/inset-list";
-import { TripStatus } from "@/constants/trip-status";
+import { tripStage, type TripStage } from "@/constants/trip-status";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { useClearChatNotifications } from "@/hooks/use-clear-chat-notifications";
@@ -147,16 +147,16 @@ export default function TripScreen() {
     setManualRefreshing(false);
   };
 
-  const handleStatusChange = (next: TripStatus) => {
+  const handleStatusChange = (next: TripStage) => {
     if (!trip) return;
-    updateStatus.mutate({ id: trip.id, status: next });
+    updateStatus.mutate({ id: trip.id, stage: next });
   };
 
   // Plate falls back to whichever truck is currently linked to the driver.
   // If there's no truck at all — leave it null and the header hides the block
   // entirely (no lone dash next to a phantom truck icon).
   const truckPlate = trip?.truck?.plate ?? user?.currentTruck?.plate ?? null;
-  const status: TripStatus = trip?.status ?? "ASSIGNED";
+  const status: TripStage = trip ? tripStage(trip) : "ASSIGNED";
   // A queued trip (opened from My Trips while another load is still in
   // progress): the driver can read its chat, but writes only once it's current.
   const currentTrip = activeQuery.data;
@@ -2231,8 +2231,8 @@ function TripHeader({
   canEditStatus,
 }: {
   truck: string;
-  status: TripStatus;
-  onChangeStatus: (s: TripStatus) => void;
+  status: TripStage;
+  onChangeStatus: (s: TripStage) => void;
   canEditStatus: boolean;
 }) {
   const c = Colors[useColorScheme() ?? "light"];

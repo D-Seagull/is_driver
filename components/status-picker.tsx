@@ -13,13 +13,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
-  TRIP_STATUSES,
+  TRIP_STAGES,
   TRIP_STATUS_COLORS,
-  TripStatus,
+  type TripStage,
 } from '@/constants/trip-status';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-export function StatusBadge({ status }: { status: TripStatus }) {
+export function StatusBadge({ status }: { status: TripStage }) {
   const { t } = useTranslation();
   const tone = TRIP_STATUS_COLORS[status] ?? TRIP_STATUS_COLORS.ASSIGNED;
   return (
@@ -42,8 +42,8 @@ export function StatusPicker({
   value,
   onChange,
 }: {
-  value: TripStatus;
-  onChange: (next: TripStatus) => void;
+  value: TripStage;
+  onChange: (next: TripStage) => void;
 }) {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
@@ -69,7 +69,7 @@ export function StatusPicker({
 
   if (anchor) {
     const desiredWidth = Math.max(anchor.width, menuMinWidth);
-    const estimatedHeight = TRIP_STATUSES.length * 44 + 16;
+    const estimatedHeight = TRIP_STAGES.length * 44 + 16;
     const fitsBelow =
       anchor.y + anchor.height + estimatedHeight + 16 < screenH - insets.bottom;
     const top = fitsBelow
@@ -114,7 +114,7 @@ export function StatusPicker({
                 },
               ]}
             >
-              {TRIP_STATUSES.map((s) => {
+              {TRIP_STAGES.map((s) => {
                 const tone = TRIP_STATUS_COLORS[s];
                 const selected = s === value;
                 return (

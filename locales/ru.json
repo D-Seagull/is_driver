@@ -275,7 +275,8 @@
     "ASSIGNED": "Назначен",
     "ACCEPTED": "Принят",
     "ON_WAY": "В пути",
-    "ON_SITE": "На месте",
+    "ON_SITE": "На загрузке",
+    "ON_SITE_UNLOADING": "На разгрузке",
     "LOADED": "Загружен",
     "DELIVERED": "Доставлен"
   },

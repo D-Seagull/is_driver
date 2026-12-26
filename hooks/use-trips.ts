@@ -10,7 +10,7 @@ import {
 } from '@/lib/trips-api';
 import { getSocket } from '@/lib/socket';
 import { Trip } from '@/lib/types';
-import { TripStatus } from '@/constants/trip-status';
+import { stageFields, type TripStage } from '@/constants/trip-status';
 import { useAuthStore, useIsAuth } from '@/store/auth';
 
 export const tripKeys = {
@@ -85,22 +85,23 @@ export function useTripMessages(id: string | null | undefined) {
 export function useUpdateMyTripStatus() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: TripStatus }) =>
-      updateDriverTripStatus(id, status),
+    mutationFn: ({ id, stage }: { id: string; stage: TripStage }) =>
+      updateDriverTripStatus(id, stage),
     // Optimistic — the badge/picker flips instantly; we reconcile on settle.
-    onMutate: async ({ id, status }) => {
+    onMutate: async ({ id, stage }) => {
+      const fields = stageFields(stage);
       await qc.cancelQueries({ queryKey: tripKeys.all });
       const prevActive = qc.getQueryData<Trip | null>(tripKeys.active());
       const prevList = qc.getQueryData<Trip[]>(tripKeys.list());
       const prevDetail = qc.getQueryData<Trip>(tripKeys.detail(id));
       qc.setQueryData<Trip | null>(tripKeys.active(), (t) =>
-        t && t.id === id ? { ...t, status } : t,
+        t && t.id === id ? { ...t, ...fields } : t,
       );
       qc.setQueryData<Trip[]>(tripKeys.list(), (l) =>
-        l?.map((t) => (t.id === id ? { ...t, status } : t)),
+        l?.map((t) => (t.id === id ? { ...t, ...fields } : t)),
       );
       qc.setQueryData<Trip>(tripKeys.detail(id), (t) =>
-        t ? { ...t, status } : t,
+        t ? { ...t, ...fields } : t,
       );
       return { prevActive, prevList, prevDetail };
     },
